@@ -12,7 +12,10 @@ import { InviteModal } from '../components/InviteModal'
 import { fromNow } from '../utils/format'
 import { t, tMsg } from '../i18n'
 
-type FormValues = Omit<Camera, 'id' | 'status' | 'status_message' | 'last_heartbeat_at' | 'fps' | 'model_version' | 'created_at' | 'open_alerts' | 'viewers'>
+type FormValues = Omit<Camera, 'id' | 'status' | 'status_message' | 'last_heartbeat_at' | 'fps' | 'model_version' | 'created_at' | 'open_alerts' | 'viewers' | 'created_by_id' | 'can_manage'>
+
+// ngưỡng và cách xác nhận của mô hình là cấu hình kỹ thuật → chỉ quản trị viên chỉnh
+const TECH = ['threshold', 'confirm_seconds', 'confirm_rule'] as const
 
 export default function CamerasPage() {
   const { can } = useAuth()
@@ -23,7 +26,11 @@ export default function CamerasPage() {
   const [inviteFor, setInviteFor] = useState<Camera | null>(null)
   const [form] = Form.useForm<FormValues>()
   const inv = { invalidate: [['cameras'], ['overview']] }
-  const save = useAction((v: FormValues) => (editing === 'new' ? api.post('/api/cameras', v) : api.patch(`/api/cameras/${(editing as Camera).id}`, v)),
+  const save = useAction((form: FormValues) => {
+    const v: Partial<FormValues> = { ...form }
+    if (!admin) TECH.forEach((k) => delete v[k])
+    return editing === 'new' ? api.post('/api/cameras', v) : api.patch(`/api/cameras/${(editing as Camera).id}`, v)
+  },
     { success: t('Đã lưu camera - worker sẽ tự áp dụng cấu hình mới'), ...inv, onSuccess: () => setEditing(null) })
   const del = useAction((id: number) => api.delete(`/api/cameras/${id}`), { success: t('Đã xóa camera'), ...inv })
   const toggle = useAction((c: Camera) => api.patch(`/api/cameras/${c.id}`, { enabled: !c.enabled }), inv)
@@ -46,23 +53,31 @@ export default function CamerasPage() {
         {c.privacy_mode && <Tag color="purple">{t('Riêng tư')}</Tag>}
       </Space>) },
     { title: t('Mô hình'), dataIndex: 'model_version', responsive: ['xl'], ellipsis: true, render: (v) => <span className="mono">{v ?? '-'}</span> },
-    ...(admin ? [{
+    {
       title: '', key: 'act', width: 220, render: (_: unknown, c: Camera) => (
         <Space>
           <Tooltip title={t('Hồ sơ người được chăm sóc')}><Button size="small" icon={<IdcardOutlined />} onClick={() => setProfileOf(c)} /></Tooltip>
           <Tooltip title={t('Mời người nhà theo dõi')}><Button size="small" icon={<UserAddOutlined />} onClick={() => setInviteFor(c)} /></Tooltip>
-          <Tooltip title={c.enabled ? t('Tắt camera') : t('Bật camera')}><Switch size="small" checked={c.enabled} onChange={() => toggle.mutate(c)} /></Tooltip>
-          <Button size="small" icon={<EditOutlined />} onClick={() => open(c)} />
-          <Popconfirm title={t('Xóa camera này?')} description={t('Toàn bộ lịch sử cảnh báo của camera cũng bị xóa.')} okText={t('Xóa')} okButtonProps={{ danger: true }} cancelText={t('Hủy')} onConfirm={() => del.mutate(c.id)}>
-            <Button size="small" danger icon={<DeleteOutlined />} />
-          </Popconfirm>
-        </Space>) }] : []),
+          {c.can_manage ? <>
+            <Tooltip title={c.enabled ? t('Tắt camera') : t('Bật camera')}><Switch size="small" checked={c.enabled} onChange={() => toggle.mutate(c)} /></Tooltip>
+            <Button size="small" icon={<EditOutlined />} onClick={() => open(c)} />
+            <Popconfirm title={t('Xóa camera này?')} description={t('Toàn bộ lịch sử cảnh báo của camera cũng bị xóa.')} okText={t('Xóa')} okButtonProps={{ danger: true }} cancelText={t('Hủy')} onConfirm={() => del.mutate(c.id)}>
+              <Button size="small" danger icon={<DeleteOutlined />} />
+            </Popconfirm>
+          </> : <Tag>{t('Được chia sẻ')}</Tag>}
+        </Space>) },
   ]
 
   return (
     <>
-      <PageHeader eyebrow={t('Thiết bị')} title={t('Camera')} subtitle={t('Danh sách camera và cấu hình phát hiện từng camera')}
-        extra={admin && <Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>{t('Thêm camera')}</Button>} />
+      <PageHeader eyebrow={admin ? t('Thiết bị') : t('Gia đình')} title={admin ? t('Camera') : t('Camera của tôi')}
+        subtitle={admin ? t('Tất cả camera trong gia đình và cấu hình phát hiện từng camera')
+          : t('Camera bạn tự thêm (sửa, xóa được) và camera người nhà chia sẻ cho bạn (chỉ xem)')}
+        extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>{t('Thêm camera')}</Button>} />
+      {!admin && !isLoading && cams.length === 0 && (
+        <Alert type="info" showIcon style={{ marginBottom: 16 }} message={t('Bạn chưa có camera nào')}
+          description={t('Bấm "Thêm camera" và nhập địa chỉ RTSP của camera IP trong nhà (xem trong ứng dụng của hãng camera), hoặc nhập mã mời người nhà gửi ở Trang chủ.')} />
+      )}
       <Card><Table rowKey="id" columns={columns} dataSource={cams} loading={isLoading} pagination={false} tableLayout="fixed" /></Card>
       <CareProfileModal cameraId={profileOf?.id ?? null} cameraName={profileOf?.name} onClose={() => setProfileOf(null)} />
       <InviteModal cameras={inviteFor ? [inviteFor] : null} onClose={() => setInviteFor(null)} />
@@ -75,10 +90,11 @@ export default function CamerasPage() {
             <Col xs={24} md={12}><Form.Item name="location" label={t('Vị trí')}><Input placeholder={t('Tầng 2')} /></Form.Item></Col>
           </Row>
           <Form.Item name="source_url" label={t('Nguồn video')} rules={[{ required: true, message: t('Nhập nguồn') }]}
-            extra={t('0 = webcam của máy chạy worker - rtsp://user:pass@ip:554/stream - đường dẫn file video - replay:<file .pkl> (phát lại keypoint đã lưu)')}>
+            extra={admin ? t('0 = webcam của máy chạy worker - rtsp://user:pass@ip:554/stream - đường dẫn file video - replay:<file .pkl> (phát lại keypoint đã lưu)')
+              : t('Địa chỉ RTSP của camera IP, ví dụ rtsp://admin:matkhau@192.168.1.10:554/stream1 (xem trong ứng dụng của hãng camera), hoặc 0 = webcam của máy chủ')}>
             <Input className="mono" placeholder="rtsp://admin:matkhau@192.168.1.10:554/stream1" />
           </Form.Item>
-          <Row gutter={16}>
+          {admin && <Row gutter={16}>
             <Col xs={24} md={8}>
               <Form.Item name="threshold" label={t('Ngưỡng cảnh báo')} extra={t('Để trống = ngưỡng của mô hình (0,65)')}>
                 <InputNumber min={0.05} max={0.99} step={0.05} style={{ width: '100%' }} placeholder="0.65" />
@@ -94,13 +110,13 @@ export default function CamerasPage() {
                 <Radio.Group optionType="button" options={[{ value: 'k', label: t('K (khuyến nghị)') }, { value: 'v0', label: t('V0 (cũ)') }]} />
               </Form.Item>
             </Col>
-          </Row>
+          </Row>}
           <Space size={32}>
             <Form.Item name="enabled" label={t('Bật camera')} valuePropName="checked"><Switch /></Form.Item>
             <Form.Item name="privacy_mode" label={t('Chế độ riêng tư')} valuePropName="checked" tooltip={t('Chỉ hiển thị / lưu khung xương, không có hình ảnh thật')}><Switch /></Form.Item>
           </Space>
           <Form.Item name="note" label={t('Ghi chú')}><Input.TextArea rows={2} /></Form.Item>
-          <Alert type="info" showIcon message={t('Xác nhận 1,5 s với quy tắc K: trên test ngoài phát hiện 338/357 cú ngã, báo nhầm 27/424 video sinh hoạt (báo ngay: 339/357 - 52/424).')} />
+          {admin && <Alert type="info" showIcon message={t('Xác nhận 1,5 s với quy tắc K: trên test ngoài phát hiện 338/357 cú ngã, báo nhầm 27/424 video sinh hoạt (báo ngay: 339/357 - 52/424).')} />}
         </Form>
       </Modal>
     </>

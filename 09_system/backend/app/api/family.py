@@ -1,4 +1,4 @@
-"""Trải nghiệm người nhà / người chăm sóc (vai trò viewer, cũng dùng được với admin / operator).
+"""Trải nghiệm người nhà / người chăm sóc (vai trò viewer = thành viên gia đình, admin cũng dùng được).
 
 - Trang chủ gia đình: mỗi camera được theo dõi một thẻ (đang theo dõi / mất kết nối, trạng thái lúc này, cảnh báo đang mở,
   lần ngã gần nhất, hồ sơ người được chăm sóc, những ai cùng theo dõi).
@@ -18,6 +18,7 @@ from ..core.db import get_db, utcnow
 from ..core.security import create_access_token, hash_password
 from ..models import Alert, AlertStatus, AuditLog, Camera, CameraAssignment, CareProfile, Invite, Prediction, Role, User
 from ..schemas import Token
+from ..services.realtime import hub
 from .deps import get_current_user, get_visible_camera, visible_camera_ids
 from .users import user_out
 
@@ -258,4 +259,5 @@ def redeem_invite(body: RedeemIn, db: Session = Depends(get_db), user: User = De
     added = _assign(db, user, inv)
     db.add(AuditLog(user_id=user.id, action="invite.redeem", target=f"invite:{fmt_code(inv.code)}", detail={"cameras": added}))
     db.commit()
+    hub.grant(user.id, inv.camera_ids or [])
     return {"added": added}

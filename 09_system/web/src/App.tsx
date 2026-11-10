@@ -29,7 +29,7 @@ function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   const nav = useNavigate()
   if (!user) return <Navigate to="/login" replace />
   if (roles && !can(...roles))
-    return <Result status="403" title={t('Không có quyền truy cập')} subTitle={t('Trang này dành cho quản trị viên / nhân viên giám sát.')}
+    return <Result status="403" title={t('Không có quyền truy cập')} subTitle={t('Trang này chỉ dành cho quản trị viên.')}
       extra={<Button type="primary" onClick={() => nav('/')}>{t('Về trang tổng quan')}</Button>} />
   return <>{children}</>
 }
@@ -49,11 +49,11 @@ export default function App() {
         <Route path="alerts" element={<AlertsPage />} />
         <Route path="alerts/:id" element={<AlertDetailPage />} />
         <Route path="cameras" element={<CamerasPage />} />
-        <Route path="monitoring" element={<Guard roles={['admin', 'operator']}><MonitoringPage /></Guard>} />
-        <Route path="models" element={<Guard roles={['admin', 'operator']}><ModelsPage /></Guard>} />
-        <Route path="video-tests" element={<Guard roles={['admin', 'operator']}><VideoTestsPage /></Guard>} />
-        <Route path="video-tests/:id" element={<Guard roles={['admin', 'operator']}><VideoTestDetailPage /></Guard>} />
-        <Route path="retrain" element={<Guard roles={['admin', 'operator']}><RetrainPage /></Guard>} />
+        <Route path="monitoring" element={<Guard roles={['admin']}><MonitoringPage /></Guard>} />
+        <Route path="models" element={<Guard roles={['admin']}><ModelsPage /></Guard>} />
+        <Route path="video-tests" element={<Guard roles={['admin']}><VideoTestsPage /></Guard>} />
+        <Route path="video-tests/:id" element={<Guard roles={['admin']}><VideoTestDetailPage /></Guard>} />
+        <Route path="retrain" element={<Guard roles={['admin']}><RetrainPage /></Guard>} />
         <Route path="users" element={<Guard roles={['admin']}><UsersPage /></Guard>} />
         <Route path="audit" element={<Guard roles={['admin']}><AuditPage /></Guard>} />
         <Route path="settings" element={<SettingsPage />} />

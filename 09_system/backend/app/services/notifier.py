@@ -16,10 +16,10 @@ log = logging.getLogger("fallguard.notifier")
 
 
 def recipients(db, camera_id: int, suspected: bool) -> list[User]:
-    """Admin / operator nhận mọi camera; viewer nhận camera được gán."""
+    """Admin nhận mọi camera; thành viên gia đình nhận camera của mình / được chia sẻ."""
     assigned = set(db.scalars(select(CameraAssignment.user_id).where(CameraAssignment.camera_id == camera_id)))
     users = db.scalars(select(User).where(User.is_active.is_(True), User.notify_push.is_(True))).all()
-    out = [u for u in users if u.role in (Role.ADMIN, Role.OPERATOR) or u.id in assigned]
+    out = [u for u in users if u.role == Role.ADMIN or u.id in assigned]
     return [u for u in out if u.notify_suspected] if suspected else out
 
 

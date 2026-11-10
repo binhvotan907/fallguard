@@ -83,3 +83,23 @@ def get_db() -> Iterator[Session]:
         yield db
     finally:
         db.close()
+
+
+# cột thêm sau khi bảng đã có dữ liệu (create_all không tự thêm cột vào bảng sẵn có)
+_ADDED_COLUMNS = {
+    "cameras": {"created_by_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL"},
+}
+
+
+def ensure_columns() -> None:
+    from sqlalchemy import inspect, text
+
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table, cols in _ADDED_COLUMNS.items():
+            if not insp.has_table(table):
+                continue
+            have = {c["name"] for c in insp.get_columns(table)}
+            for name, ddl in cols.items():
+                if name not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))

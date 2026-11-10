@@ -35,7 +35,11 @@ def test_full_alert_flow(client, admin):
     # viewer chỉ thấy camera được gán, không thấy URL nguồn
     cams = client.get("/api/cameras", headers=viewer).json()
     assert [c["id"] for c in cams] == [cam["id"]] and cams[0]["source_url"] is None
-    assert client.post("/api/cameras", headers=viewer, json={"name": "x", "source_url": "0"}).status_code == 403
+    # thành viên gia đình tự thêm được camera của mình (rồi xóa đi để không ảnh hưởng phần sau)
+    own = client.post("/api/cameras", headers=viewer, json={"name": "x", "source_url": "0"})
+    assert own.status_code == 201 and own.json()["can_manage"] is True
+    assert client.delete(f"/api/cameras/{own.json()['id']}", headers=viewer).status_code == 204
+    assert client.patch(f"/api/cameras/{cam['id']}", headers=viewer, json={"name": "y"}).status_code == 403   # camera của admin
 
     # worker
     assert client.get("/api/worker/config").status_code == 401

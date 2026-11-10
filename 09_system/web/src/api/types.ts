@@ -1,5 +1,5 @@
 // Kiểu dữ liệu trả về từ FallGuard API (khớp backend/app/schemas.py)
-export type Role = 'admin' | 'operator' | 'viewer'
+export type Role = 'admin' | 'viewer'
 export type AlertStatus = 'suspected' | 'cancelled' | 'confirmed' | 'acknowledged' | 'resolved'
 export type Verdict = 'true_fall' | 'false_alarm'
 
@@ -49,6 +49,8 @@ export interface Camera {
   created_at: string
   open_alerts: number
   viewers: number
+  created_by_id: number | null
+  can_manage: boolean
 }
 
 export interface AlertEvent {

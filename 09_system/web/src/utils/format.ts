@@ -58,9 +58,8 @@ export const RESOLUTION: Record<string, string> = tx({
 })
 
 export const ROLE: Record<Role, { label: string; color: string; desc: string }> = tx({
-  admin: { label: 'Quản trị viên', color: 'magenta', desc: 'Toàn quyền: camera, người dùng, mô hình' },
-  operator: { label: 'Nhân viên giám sát', color: 'geekblue', desc: 'Xem mọi camera, xử lý cảnh báo, giám sát mô hình' },
-  viewer: { label: 'Người nhà / chăm sóc', color: 'cyan', desc: 'Chỉ xem và xử lý camera được gán' },
+  admin: { label: 'Quản trị viên', color: 'magenta', desc: 'Toàn quyền: mọi camera, thành viên, mô hình và MLOps' },
+  viewer: { label: 'Thành viên gia đình', color: 'cyan', desc: 'Tự thêm camera của mình, xem camera được chia sẻ, nhận và xử lý cảnh báo' },
 })
 
 export const EVENT_KIND: Record<string, string> = tx({

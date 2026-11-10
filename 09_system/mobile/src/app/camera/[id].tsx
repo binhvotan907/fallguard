@@ -87,6 +87,10 @@ export default function CameraScreen() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><T v="small" color="faint">{tr('Mô hình')}</T><T v="label" style={{ flexShrink: 1, textAlign: 'right' }}>{c.model_version ?? '-'}</T></View>
       </Card>
 
+      {c.can_manage
+        ? <Button title={tr('Sửa camera')} icon="create-outline" style={{ marginTop: 14 }} onPress={() => router.push({ pathname: '/camera-edit', params: { id: String(c.id) } })} />
+        : <T v="small" color="faint" style={{ marginTop: 14, textAlign: 'center' }}>{tr('Được chia sẻ - chỉ xem')}</T>}
+
       <Button title={tr('Báo bỏ sót')} icon="eye-off-outline" style={{ marginTop: 18 }} onPress={() => setMissOpen(true)} />
       <T v="small" color="faint" style={{ marginTop: 8, textAlign: 'center' }}>{tr('Có người ngã nhưng không có cảnh báo? Báo ngay để hệ thống học lại.')}</T>
 

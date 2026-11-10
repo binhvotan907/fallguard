@@ -40,12 +40,12 @@ def require_roles(*roles: str):
 
 
 require_admin = require_roles(Role.ADMIN)
-require_staff = require_roles(Role.ADMIN, Role.OPERATOR)
+require_staff = require_roles(Role.ADMIN)   # trang kỹ thuật / MLOps: chỉ quản trị viên
 
 
 def visible_camera_ids(db: Session, user: User) -> list[int] | None:
-    """None = xem được mọi camera (admin / operator); viewer chỉ xem camera được gán."""
-    if user.role in (Role.ADMIN, Role.OPERATOR):
+    """None = xem được mọi camera (admin); thành viên gia đình chỉ xem camera mình thêm hoặc được chia sẻ."""
+    if user.role == Role.ADMIN:
         return None
     return list(db.scalars(select(CameraAssignment.camera_id).where(CameraAssignment.user_id == user.id)))
 

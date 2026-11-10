@@ -23,6 +23,10 @@ def bootstrap():
                         hashed_password=hash_password(s.first_admin_password)))
             db.commit()
             log.warning("Đã tạo tài khoản quản trị %s - hãy đổi mật khẩu sau khi đăng nhập", s.first_admin_email)
+        # bỏ vai trò "nhân viên giám sát" (hệ thống dùng trong gia đình) → tài khoản cũ thành thành viên gia đình
+        for u in db.scalars(select(User).where(User.role == Role.OPERATOR)):
+            u.role = Role.VIEWER
+            log.info("Chuyển %s từ operator sang thành viên gia đình", u.email)
         # job tái huấn luyện bị ngắt giữa chừng (API tắt khi đang xuất / tải lên) → lỗi, để không chặn job mới
         from ..models import RetrainJob
         for j in db.scalars(select(RetrainJob).where(RetrainJob.status.in_(("pending", "exporting", "uploading")))):

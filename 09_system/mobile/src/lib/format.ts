@@ -40,7 +40,7 @@ export const STATUS: Record<AlertStatus, { label: string; tone: 'danger' | 'warn
   resolved: { label: 'Đã xử lý', tone: 'success' },
 }
 
-export const ROLE: Record<Role, string> = { admin: 'Quản trị viên', operator: 'Nhân viên giám sát', viewer: 'Người nhà / chăm sóc' }
+export const ROLE: Record<Role, string> = { admin: 'Quản trị viên', viewer: 'Thành viên gia đình' }
 
 export const EVENT_KIND: Record<string, string> = {
   suspected: 'Nghi ngã', confirmed: 'Xác nhận té ngã', cancelled: 'Hủy cảnh báo', notified: 'Đã gửi thông báo', notify_failed: 'Gửi thông báo lỗi',

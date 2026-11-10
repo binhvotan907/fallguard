@@ -25,7 +25,7 @@ export default function UsersPage() {
     const body = { ...v, password: v.password || undefined }
     if (editing === 'new') await api.post('/api/users', body)
     else await api.patch(`/api/users/${(editing as User).id}`, { ...body, email: undefined })
-  }, { success: t('Đã lưu người dùng'), invalidate: [['users']], onSuccess: () => setEditing(null) })
+  }, { success: t('Đã lưu thành viên'), invalidate: [['users']], onSuccess: () => setEditing(null) })
   const del = useAction((id: number) => api.delete(`/api/users/${id}`), { success: t('Đã xóa người dùng'), invalidate: [['users']] })
 
   const open = (u: User | 'new') => {
@@ -54,15 +54,15 @@ export default function UsersPage() {
 
   return (
     <>
-      <PageHeader eyebrow={t('Quản trị')} title={t('Người dùng')} subtitle={t('Tài khoản, vai trò và camera được giao cho từng người')}
-        extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>{t('Thêm người dùng')}</Button>} />
+      <PageHeader eyebrow={t('Quản trị')} title={t('Thành viên gia đình')} subtitle={t('Tài khoản các thành viên và camera mỗi người được xem. Thành viên tự thêm camera của mình, hoặc quản trị viên gán camera ở đây.')}
+        extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>{t('Thêm thành viên')}</Button>} />
       <Card>
         <Input allowClear prefix={<SearchOutlined />} placeholder={t('Tìm theo tên, email, số điện thoại')} style={{ maxWidth: 360, marginBottom: 16 }}
           onChange={(e) => { setQ(e.target.value); setPage(1) }} />
         <Table rowKey="id" columns={columns} dataSource={data?.items} loading={isFetching && !data} tableLayout="fixed"
           pagination={{ current: page, pageSize: 20, total: data?.total, onChange: setPage }} />
       </Card>
-      <Modal open={!!editing} title={editing === 'new' ? t('Thêm người dùng') : t('Sửa người dùng')} width={640} okText={t('Lưu')} cancelText={t('Hủy')}
+      <Modal open={!!editing} title={editing === 'new' ? t('Thêm thành viên') : t('Sửa thành viên')} width={640} okText={t('Lưu')} cancelText={t('Hủy')}
         confirmLoading={save.isPending} onOk={() => form.submit()} onCancel={() => setEditing(null)} destroyOnHidden>
         <Form form={form} layout="vertical" onFinish={(v) => save.mutate(v)} requiredMark="optional">
           <Row gutter={16}>

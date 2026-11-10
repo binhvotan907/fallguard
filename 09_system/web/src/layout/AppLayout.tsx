@@ -31,7 +31,7 @@ interface NavGroup { title: string; items: NavItem[] }
 
 const TITLES: Record<string, [string, string]> = {
   '/': ['Giám sát', 'Tổng quan'], '/live': ['Giám sát', 'Giám sát trực tiếp'], '/alerts': ['Giám sát', 'Cảnh báo'], '/cameras': ['Giám sát', 'Camera'],
-  '/monitoring': ['MLOps', 'Giám sát mô hình'], '/models': ['MLOps', 'Phiên bản mô hình'], '/retrain': ['MLOps', 'Tái huấn luyện'], '/video-tests': ['MLOps', 'Kiểm thử video'], '/users': ['Quản trị', 'Người dùng'],
+  '/monitoring': ['MLOps', 'Giám sát mô hình'], '/models': ['MLOps', 'Phiên bản mô hình'], '/retrain': ['MLOps', 'Tái huấn luyện'], '/video-tests': ['MLOps', 'Kiểm thử video'], '/users': ['Quản trị', 'Thành viên gia đình'],
   '/audit': ['Quản trị', 'Nhật ký hệ thống'], '/settings': ['Cá nhân', 'Tài khoản'], '/family': ['Giám sát', 'Người nhà'],
 }
 
@@ -119,6 +119,7 @@ export function AppLayout() {
         { path: '/', icon: <HomeOutlined />, label: t('Trang chủ'), badge: ov?.open_alerts ?? 0 },
         { path: '/live', icon: <DesktopOutlined />, label: t('Xem trực tiếp') },
         { path: '/alerts', icon: <AlertOutlined />, label: t('Lịch sử cảnh báo') },
+        { path: '/cameras', icon: <VideoCameraOutlined />, label: t('Camera của tôi') },
       ],
     },
   ] : [
@@ -131,19 +132,20 @@ export function AppLayout() {
         { path: '/family', icon: <HomeOutlined />, label: t('Người nhà') },
       ],
     },
-    ...(can('admin', 'operator') ? [{ title: 'MLOps', items: [
+    ...(can('admin') ? [{ title: 'MLOps', items: [
       { path: '/monitoring', icon: <LineChartOutlined />, label: t('Giám sát mô hình') },
       { path: '/models', icon: <DeploymentUnitOutlined />, label: t('Phiên bản mô hình') },
       { path: '/video-tests', icon: <PlaySquareOutlined />, label: t('Kiểm thử video') },
       { path: '/retrain', icon: <ExperimentOutlined />, label: t('Tái huấn luyện') },
     ] }] : []),
     ...(can('admin') ? [{ title: t('Quản trị'), items: [
-      { path: '/users', icon: <TeamOutlined />, label: t('Người dùng') },
+      { path: '/users', icon: <TeamOutlined />, label: t('Thành viên') },
       { path: '/audit', icon: <AuditOutlined />, label: t('Nhật ký hệ thống') },
     ] }] : []),
   ]
   const selected = '/' + (loc.pathname.split('/')[1] ?? '')
-  const [section, title] = ((can('viewer') && selected === '/' ? ['Gia đình', 'Trang chủ'] : TITLES[selected]) ?? ['', '']).map((x) => t(x))
+  const viewerTitle: Record<string, [string, string]> = { '/': ['Gia đình', 'Trang chủ'], '/cameras': ['Gia đình', 'Camera của tôi'], '/live': ['Gia đình', 'Xem trực tiếp'], '/alerts': ['Gia đình', 'Lịch sử cảnh báo'] }
+  const [section, title] = ((can('viewer') ? viewerTitle[selected] ?? TITLES[selected] : TITLES[selected]) ?? ['', '']).map((x) => t(x))
   const go = (k: string) => { nav(k); setDrawer(false) }
   const initials = (user?.full_name.split(' ').pop()?.[0] ?? '?').toUpperCase()
   const isCollapsed = collapsed && !mobile

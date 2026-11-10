@@ -7,7 +7,7 @@ Khác với cảnh báo té ngã (gửi người chăm sóc), đây là sự c�
   - retrain_*                     : tự kích hoạt tái huấn luyện, kết quả cổng chất lượng, job lỗi
 
 Mỗi sự cố có `key`; trong lúc sự cố còn mở thì không tạo trùng, hết sự cố thì tự đóng (resolved_at).
-Sự kiện mới được đẩy realtime tới admin / operator trên web (WebSocket) và gửi thông báo đẩy tới điện thoại của admin.
+Sự kiện mới được đẩy realtime tới admin trên web (WebSocket) và gửi thông báo đẩy tới điện thoại của admin.
 """
 import logging
 import time

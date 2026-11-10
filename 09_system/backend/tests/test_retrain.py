@@ -74,10 +74,12 @@ def test_gate():
 
 
 def test_retrain_permissions(client, admin):
-    r = client.post("/api/users", headers=admin, json={"email": "opr@test.vn", "full_name": "Vận hành", "password": "123456", "role": "operator"})
+    r = client.post("/api/users", headers=admin, json={"email": "opr@test.vn", "full_name": "Thành viên", "password": "123456", "role": "viewer"})
     assert r.status_code == 201
+    assert client.post("/api/users", headers=admin, json={"email": "opr2@test.vn", "full_name": "X", "password": "123456",
+                                                          "role": "operator"}).status_code == 422   # vai trò cũ đã bỏ
     from .conftest import login
     op = login(client, "opr@test.vn", "123456")
-    assert client.get("/api/retrain/summary", headers=op).status_code == 200
+    assert client.get("/api/retrain/summary", headers=op).status_code == 403     # trang MLOps chỉ dành cho admin
     assert client.post("/api/retrain/jobs", headers=op).status_code == 403
-    assert client.get("/api/retrain/jobs", headers=op).json() == []
+    assert client.get("/api/retrain/jobs", headers=op).status_code == 403

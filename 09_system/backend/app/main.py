@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .api import alerts, auth, cameras, family, models_api, ops, retrain, stats, users, video_tests, worker, ws
 from .core.config import SYSTEM_DIR, get_settings
-from .core.db import Base, engine
+from .core.db import Base, engine, ensure_columns
 from .services import background, prom
 from .services.realtime import hub
 
@@ -26,6 +26,7 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)   # tạo bảng còn thiếu (SQLite khi dev, PostgreSQL khi chạy Docker)
+    ensure_columns()                   # thêm cột mới vào bảng đã có (DB cũ)
     settings.media_dir.mkdir(parents=True, exist_ok=True)
     await asyncio.to_thread(background.bootstrap)
     hub.bind_loop(asyncio.get_running_loop())

@@ -4,7 +4,7 @@ from typing import Generic, Literal, TypeVar
 from pydantic import BaseModel, ConfigDict, Field
 
 T = TypeVar("T")
-RoleT = Literal["admin", "operator", "viewer"]
+RoleT = Literal["admin", "viewer"]
 EMAIL_RE = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
@@ -115,7 +115,9 @@ class CameraOut(ORM):
     id: int
     name: str
     location: str | None
-    source_url: str | None = None      # chỉ trả cho admin (có thể chứa mật khẩu RTSP)
+    source_url: str | None = None      # chỉ trả cho admin và người thêm camera (có thể chứa mật khẩu RTSP)
+    created_by_id: int | None = None
+    can_manage: bool = False           # người đang xem được sửa / xóa camera này
     enabled: bool
     privacy_mode: bool
     threshold: float | None

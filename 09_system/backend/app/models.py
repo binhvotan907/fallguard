@@ -15,10 +15,11 @@ from .core.db import Base, UTCDateTime, utcnow
 
 
 class Role:
-    ADMIN = "admin"          # quản trị: mọi chức năng, quản lý người dùng / mô hình
-    OPERATOR = "operator"    # nhân viên giám sát: xem mọi camera, xử lý cảnh báo
-    VIEWER = "viewer"        # người nhà / người chăm sóc: chỉ camera được gán
-    ALL = (ADMIN, OPERATOR, VIEWER)
+    """Hệ thống dùng trong gia đình: 1 quản trị viên + các thành viên gia đình."""
+    ADMIN = "admin"          # quản trị: mọi camera, quản lý thành viên, mô hình, MLOps
+    VIEWER = "viewer"        # thành viên gia đình: tự thêm camera của mình, xem camera được chia sẻ, xử lý cảnh báo
+    OPERATOR = "operator"    # vai trò cũ (nhân viên giám sát) - không còn dùng, tự chuyển thành viewer khi khởi động
+    ALL = (ADMIN, VIEWER)
 
 
 class AlertStatus:
@@ -71,6 +72,8 @@ class Camera(Base):
     last_heartbeat_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     fps: Mapped[float | None] = mapped_column(Float)
     model_version: Mapped[str | None] = mapped_column(String(128))
+    # người thêm camera (thành viên gia đình được sửa / xóa camera do mình thêm); None = admin thêm
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 

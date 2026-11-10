@@ -43,7 +43,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { group: t('Trang'), icon: <AlertOutlined />, label: t('Cảnh báo'), keywords: 'canh bao te nga', run: go('/alerts') },
       { group: t('Trang'), icon: <AlertOutlined />, label: t('Cảnh báo đang mở'), run: go('/alerts?open=1') },
       { group: t('Trang'), icon: <VideoCameraOutlined />, label: t('Camera'), run: go('/cameras') },
-      ...(can('admin', 'operator') ? [
+      ...(can('admin') ? [
         { group: t('Trang'), icon: <LineChartOutlined />, label: t('Giám sát mô hình'), keywords: 'monitoring drift', run: go('/monitoring') },
         { group: t('Trang'), icon: <DeploymentUnitOutlined />, label: t('Phiên bản mô hình'), keywords: 'model registry rollback', run: go('/models') },
       ] : []),

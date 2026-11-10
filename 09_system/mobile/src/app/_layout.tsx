@@ -42,6 +42,7 @@ function Root() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="alert/[id]" options={{ title: tr('Chi tiết cảnh báo') }} />
           <Stack.Screen name="camera/[id]" options={{ title: tr('Camera') }} />
+          <Stack.Screen name="camera-edit" options={{ title: tr('Thêm camera') }} />
           <Stack.Screen name="profile/[id]" options={{ title: tr('Hồ sơ người được chăm sóc') }} />
           <Stack.Screen name="video-tests/index" options={{ title: tr('Kiểm thử video') }} />
           <Stack.Screen name="video-tests/[id]" options={{ title: tr('Kiểm thử video') }} />

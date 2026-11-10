@@ -37,6 +37,12 @@ class Hub:
     def disconnect(self, client: Client):
         self.clients.discard(client)
 
+    def grant(self, user_id: int, camera_ids):
+        """Người dùng vừa thêm camera / nhận lời mời → kết nối đang mở nhận luôn sự kiện của camera đó."""
+        for c in list(self.clients):
+            if c.user_id == user_id and c.camera_ids is not None:
+                c.camera_ids.update(camera_ids)
+
     async def _send_all(self, text: str, camera_id: int | None, staff_only: bool = False):
         dead = []
         for c in list(self.clients):

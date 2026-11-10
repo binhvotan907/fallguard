@@ -4,7 +4,7 @@ import { router } from 'expo-router'
 import { FlatList, RefreshControl, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CameraStatusText } from '../../components/rows'
-import { Card, Empty, ErrorState, FadeIn, ScreenHeader, Skeleton, T } from '../../components/ui'
+import { Button, Card, Empty, ErrorState, FadeIn, ScreenHeader, Skeleton, T } from '../../components/ui'
 import { get } from '../../lib/api'
 import { useT } from '../../lib/prefs'
 import { useTheme } from '../../lib/theme'
@@ -25,11 +25,13 @@ export default function Cameras() {
       data={list}
       keyExtractor={(c) => String(c.id)}
       refreshControl={<RefreshControl refreshing={cams.isRefetching} onRefresh={() => void cams.refetch()} tintColor={t.primary} />}
-      ListHeaderComponent={<View style={{ marginBottom: 4 }}><ScreenHeader title={tr('Camera')} sub={tr('{a}/{b} camera trực tuyến - chạm để xem trực tiếp', { a: online, b: list.length })} /></View>}
+      ListHeaderComponent={<View style={{ marginBottom: 4 }}><ScreenHeader title={tr('Camera')} sub={tr('{a}/{b} camera trực tuyến - chạm để xem trực tiếp', { a: online, b: list.length })}
+        right={<Button title={tr('Thêm')} icon="add" size="sm" kind="primary" onPress={() => router.push('/camera-edit')} />} /></View>}
       ListEmptyComponent={cams.isLoading
         ? <View style={{ gap: 12 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={84} r={16} />)}</View>
         : cams.isError ? <ErrorState message={(cams.error as Error).message} onRetry={() => void cams.refetch()} />
-          : <Empty icon="videocam-outline" tone="muted" title={tr('Chưa có camera')} sub={tr('Quản trị viên thêm camera trên trang web.')} />}
+          : <Empty icon="videocam-outline" tone="muted" title={tr('Chưa có camera')} sub={tr('Thêm camera trong nhà của bạn, hoặc nhập mã mời người nhà gửi để cùng theo dõi.')}
+            action={<Button title={tr('Thêm camera')} icon="add" kind="primary" style={{ marginTop: 8 }} onPress={() => router.push('/camera-edit')} />} />}
       renderItem={({ item: c, index }) => (
         <FadeIn delay={index * 60}>
           <Card onPress={() => router.push(`/camera/${c.id}`)} style={[{ flexDirection: 'row', alignItems: 'center', gap: 14 }, c.open_alerts > 0 && { borderColor: t.danger }]}>
@@ -43,6 +45,7 @@ export default function Cameras() {
             </View>
             <View style={{ alignItems: 'flex-end', gap: 6 }}>
               {c.privacy_mode && <Ionicons name="eye-off-outline" size={16} color={t.faint} />}
+              {!c.can_manage && <Ionicons name="people-outline" size={16} color={t.faint} />}
               <Ionicons name="chevron-forward" size={18} color={t.faint} />
             </View>
           </Card>

@@ -1,6 +1,6 @@
 import {
   AlertFilled, CheckCircleFilled, ClockCircleOutlined, DisconnectOutlined, ExpandOutlined, EyeInvisibleOutlined, HeartOutlined,
-  HistoryOutlined, IdcardOutlined, KeyOutlined, LoadingOutlined, PhoneOutlined, TeamOutlined, UserAddOutlined, UserOutlined,
+  HistoryOutlined, IdcardOutlined, KeyOutlined, LoadingOutlined, PhoneOutlined, PlusOutlined, TeamOutlined, UserAddOutlined, UserOutlined,
 } from '@ant-design/icons'
 import { App, Button, Card, Col, Empty, Input, Modal, Row, Skeleton, Space, Tag, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
@@ -123,6 +123,7 @@ function FamilyCard({ c, cam, onProfile, onInvite, onLive }: {
 }
 
 export default function FamilyHomePage() {
+  const nav = useNavigate()
   const { user } = useAuth()
   const { data, isLoading, error } = useFamilyHome()
   const { data: cams = [] } = useCameras()
@@ -140,6 +141,7 @@ export default function FamilyHomePage() {
         subtitle={t('Theo dõi người thân qua camera - cảnh báo ngay trên web và điện thoại khi có té ngã.')}
         extra={list.length > 0 && <Space wrap>
           <RedeemBox compact />
+          <Button icon={<PlusOutlined />} onClick={() => nav('/cameras')}>{t('Thêm camera')}</Button>
           <Button icon={<UserAddOutlined />} onClick={() => setInviteFor(list)}>{t('Mời người nhà')}</Button>
         </Space>} />
 
@@ -156,9 +158,12 @@ export default function FamilyHomePage() {
           <Card>
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<>
               <Typography.Title level={5} style={{ marginBottom: 4 }}>{t('Bạn chưa theo dõi camera nào')}</Typography.Title>
-              <Typography.Text type="secondary">{t('Nhập mã mời do người lắp đặt hoặc người nhà gửi để bắt đầu theo dõi.')}</Typography.Text>
+              <Typography.Text type="secondary">{t('Thêm camera trong nhà của bạn, hoặc nhập mã mời người nhà gửi để cùng theo dõi.')}</Typography.Text>
             </>}>
-              <div style={{ display: 'flex', justifyContent: 'center' }}><RedeemBox /></div>
+              <Space direction="vertical" align="center">
+                <Button type="primary" icon={<PlusOutlined />} onClick={() => nav('/cameras')}>{t('Thêm camera')}</Button>
+                <RedeemBox />
+              </Space>
             </Empty>
           </Card>
         ) : (

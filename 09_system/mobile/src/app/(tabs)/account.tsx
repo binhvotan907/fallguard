@@ -109,7 +109,7 @@ export default function Settings() {
         <Row icon="phone-portrait" tint={t.primary} title={tr('Thông báo trên máy này')} sub={tr(pushStatus.key, pushStatus.vars)} last />
       </Card>
 
-      {(user.role === 'admin' || user.role === 'operator') && (
+      {user.role === 'admin' && (
         <>
           <SectionTitle title="MLOps" />
           <Card style={{ paddingVertical: 4 }} onPress={() => router.push('/video-tests')}>
