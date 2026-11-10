@@ -53,10 +53,16 @@ services:
       FG_CORS_ORIGINS: '["http://localhost:8000"]'
       FG_MLFLOW_TRACKING_URI: http://mlflow:5000
       FG_MLFLOW_UI_URL: ${FG_MLFLOW_UI_URL:-http://localhost:5000}
+      FG_RETRAIN_WORKDIR: /data/retrain
+      FG_FALLCORE_DIR: /fallcore
       FORWARDED_ALLOW_IPS: "*"     # tin header X-Forwarded-* từ tunnel / reverse proxy (đúng https, IP người dùng)
     volumes:
       - media:/data/media
       - ../05_models:/models:ro
+      - ../05_models/candidates:/models/candidates        # tái huấn luyện ghi mô hình ứng viên (worker trên máy đọc cùng thư mục)
+      - retrain:/data/retrain                             # thư mục làm việc của job tái huấn luyện
+      - ${FG_KAGGLE_DIR:-~/.kaggle}:/root/.kaggle:ro       # khóa Kaggle API (kaggle.json) của máy, không đóng vào image
+      - ../06_demo/fallcore.py:/fallcore/fallcore.py:ro    # lõi phát hiện nhúng vào kernel tái huấn luyện (chỉ file này)
     ports: ["8000:8000"]
 
   prometheus:
@@ -90,5 +96,6 @@ services:
 volumes:
   db:
   media:
+  retrain:
   mlartifacts:
   grafana:

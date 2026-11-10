@@ -11,3 +11,4 @@ mobile/.expo/
 mlruns/
 mlops/mlflow/.venv/
 mlops/mlflow/data/
+backups/

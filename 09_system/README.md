@@ -97,6 +97,26 @@ tat_online.bat       # tắt, giữ dữ liệu
 - App điện thoại: nhập địa chỉ tunnel ở màn hình đăng nhập. Địa chỉ đổi mỗi lần tunnel khởi động lại
   (`deploy/tunnel_url.ps1` in lại địa chỉ hiện tại); muốn địa chỉ cố định thì dùng named tunnel với tên miền riêng.
 
+### CD - tự động triển khai
+
+Laptop chạy một **GitHub Actions self-hosted runner** (nhãn `fallguard-laptop`, cài tại `%USERPROFILE%\fallguard-runner`,
+`chay_online.bat` tự bật). Đẩy code lên `main` → 5 job CI đạt → job `deploy` chạy trên laptop:
+`git merge --ff-only` đúng commit → `deploy/cd_deploy.ps1`: sao lưu dữ liệu → giữ image API hiện tại (`:previous`) →
+build → thay container API → kiểm tra `/api/health` (120 s) → lỗi thì tự quay lui image cũ và báo job thất bại.
+Laptop tắt thì job chờ, bật lên runner nhận job và triển khai. Thư mục triển khai có thay đổi chưa commit → không ghi đè.
+
+### Sao lưu / khôi phục
+
+```
+saoluu.bat           # backups\fallguard_backup_<ngày giờ>.zip: CSDL fallguard + mlflow (pg_dump), media, artifact MLflow; giữ 10 bản
+khoiphuc.bat [zip]   # khôi phục (không tham số = bản mới nhất), ghi đè dữ liệu hiện tại
+```
+
+### Tái huấn luyện trong Docker
+
+Image API có kaggle CLI + mã dựng kernel (`mlops/retrain`); khóa Kaggle lấy từ `%USERPROFILE%\.kaggle` (gắn chỉ đọc,
+không đóng vào image, đổi bằng `FG_KAGGLE_DIR`), mô hình ứng viên ghi vào `05_models/candidates` (worker trên máy đọc chung).
+
 ## Thành phần MLOps (theo đề cương)
 
 | Đề cương | Hiện thực |

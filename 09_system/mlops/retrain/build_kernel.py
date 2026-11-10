@@ -10,10 +10,12 @@ Mọi thuật toán, đặc trưng, chia fold, cách chấm giữ nguyên notebo
 4. Ghi retrain_report.json + candidate_package/ để backend đọc và quyết định qua cổng chất lượng.
 """
 import json
+import os
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FALLCORE = HERE.parents[2] / "06_demo" / "fallcore.py"   # lõi phát hiện hiện tại (có quy tắc xác nhận K)
+# lõi phát hiện hiện tại (có quy tắc xác nhận K); trong Docker gắn riêng file này vào FG_FALLCORE_DIR
+FALLCORE = Path(os.environ.get("FG_FALLCORE_DIR") or HERE.parents[2] / "06_demo") / "fallcore.py"
 SRC = HERE / "kltn04_src.py"
 DEFAULT_KERNEL = "bnhvtn/kltn-10-retrain"
 

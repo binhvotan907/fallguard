@@ -12,6 +12,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app/backend
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+# tái huấn luyện trên Kaggle: kaggle CLI (lớp riêng để giữ cache thư viện chính) + mã dựng kernel
+RUN pip install --no-cache-dir kaggle==2.2.4 six
+COPY mlops/retrain/build_kernel.py mlops/retrain/kltn04_src.py mlops/retrain/kltn04_kernel-metadata.json /app/mlops/retrain/
 COPY backend/app ./app
 COPY --from=web /web/dist /app/web/dist
 EXPOSE 8000

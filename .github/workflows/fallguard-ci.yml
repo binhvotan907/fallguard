@@ -1,5 +1,7 @@
-# CI cho FallGuard (09_system): chạy khi đẩy code hoặc mở pull request.
-# Kiểm thử backend, kiểm định gói mô hình qua MLflow, build web, kiểm tra kiểu app mobile, build image Docker.
+# CI/CD cho FallGuard (09_system): chạy khi đẩy code hoặc mở pull request.
+# CI: kiểm thử backend, kiểm định gói mô hình qua MLflow, build web, kiểm tra kiểu app mobile, build image Docker.
+# CD: đẩy lên main và CI đạt → runner trên laptop (self-hosted, nhãn fallguard-laptop) sao lưu, cập nhật, build,
+#     thay container API, kiểm tra sức khỏe, lỗi thì quay lui (09_system/deploy/cd_deploy.ps1).
 name: FallGuard CI
 
 on:
@@ -65,3 +67,23 @@ jobs:
         env: { FG_SECRET_KEY: ci, FG_WORKER_TOKEN: ci }
       - run: docker compose build api mlflow
         env: { FG_SECRET_KEY: ci, FG_WORKER_TOKEN: ci }
+
+  deploy:
+    name: CD - triển khai lên laptop (Cloudflare Tunnel)
+    needs: [backend, model, web, mobile, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, fallguard-laptop]
+    concurrency: { group: fallguard-deploy, cancel-in-progress: false }
+    timeout-minutes: 30
+    steps:
+      - name: Cập nhật mã nguồn ở thư mục triển khai
+        shell: powershell
+        run: |
+          Set-Location $env:FG_DEPLOY_DIR
+          if (git status --porcelain --untracked-files=no) { Write-Host "::error::Thư mục triển khai có thay đổi chưa commit - không ghi đè"; exit 1 }
+          git fetch -q origin main
+          git merge --ff-only ${{ github.sha }}
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Sao lưu, build, thay API, kiểm tra sức khỏe (lỗi thì quay lui)
+        shell: powershell
+        run: '& powershell -NoProfile -ExecutionPolicy Bypass -File "$env:FG_DEPLOY_DIR\09_system\deploy\cd_deploy.ps1"; exit $LASTEXITCODE'

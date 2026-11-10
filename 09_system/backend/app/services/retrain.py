@@ -41,7 +41,8 @@ def _kaggle(args: list[str], timeout: int = 600) -> tuple[int, str]:
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
     r = subprocess.run([sys.executable, "-m", "kaggle", *args], capture_output=True, text=True, timeout=timeout, env=env)
     out = (r.stdout or "") + (r.stderr or "")
-    return r.returncode, "\n".join(l for l in out.splitlines() if "outdated" not in l)
+    # bỏ cảnh báo không ảnh hưởng: phiên bản CLI cũ, quyền file kaggle.json (gắn chỉ đọc vào Docker)
+    return r.returncode, "\n".join(l for l in out.splitlines() if "outdated" not in l and "API key is readable" not in l)
 
 
 def _workdir(job_id: int) -> Path:
