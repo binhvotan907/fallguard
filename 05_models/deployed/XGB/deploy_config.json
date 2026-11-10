@@ -1,0 +1,57 @@
+{
+  "experiment": "M37_lag3_s7",
+  "window_size": 30,
+  "fps": 30.0,
+  "threshold": 0.65,
+  "postprocess": {
+    "smooth": 1,
+    "k": 6,
+    "n": 10,
+    "merge": 0,
+    "confirm": 0
+  },
+  "inactive_thr": 2.314583104063686,
+  "confirm_min_fraction": 0.6,
+  "final_epochs": 537,
+  "fold_best_epochs": [
+    331,
+    774,
+    874,
+    537,
+    171
+  ],
+  "fold_thresholds": [
+    0.66,
+    0.25,
+    0.42,
+    0.83,
+    0.65
+  ],
+  "train_windows": 104267,
+  "class_weight": {
+    "0": 0.5501461540896764,
+    "1": 5.485427188552189
+  },
+  "consensus_val": {
+    "mean_dr": 0.888085742771685,
+    "mean_drop": 0.016051844466600195,
+    "max_drop": 0.02941176470588236,
+    "mean_fa_sec": 61.295213798809286,
+    "mean_fa_strict": 176.63751629711948,
+    "mean_lat_eff": 513.3333333333333
+  },
+  "sanity_train_pr_auc": 0.9873397114187266,
+  "pose": {
+    "model": "yolo11m-pose.pt",
+    "imgsz": 1280,
+    "person_conf": 0.25,
+    "kp_conf": 0.3,
+    "half": true,
+    "ultralytics": "8.3.40"
+  },
+  "note": "Model train trên 24 scenario; kết quả đánh giá chính thức lấy từ OOF cross-validation của cùng cấu hình. Notebook 37: vận tốc tính qua 3 tick (vel_lag=3). Test ngoài (demo nhiều người): 339/357 ngã, 52/424 sinh hoạt bị báo (XGB43 k=1: 338, 66).",
+  "edge_gate": {
+    "margin_px": 4,
+    "window": 30
+  }
+}

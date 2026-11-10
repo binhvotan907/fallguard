@@ -1,0 +1,24 @@
+{
+  "id": "bnhvtn/kltn-04-huan-luyen-mo-hinh",
+  "title": "kltn-04-huan-luyen-mo-hinh",
+  "code_file": "04_huan_luyen_mo_hinh.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": false,
+  "dataset_sources": [
+    "bnhvtn/mcfd-keypoint-v4-syncedgt",
+    "bnhvtn/mcfd-fall-detection-v2-artifacts-v2",
+    "tuyenldvn/falldataset-imvia",
+    "bnhvtn/fall-fa33-package",
+    "bnhvtn/fall-external-labels",
+    "bnhvtn/kltn-ket-qua-cu"
+  ],
+  "kernel_sources": [
+    "bnhvtn/02-mcfd-keypoint-extraction",
+    "bnhvtn/mcfd-external-evaluation",
+    "bnhvtn/alldets-extraction"
+  ],
+  "competition_sources": []
+}

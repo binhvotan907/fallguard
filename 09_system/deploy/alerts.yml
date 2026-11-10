@@ -1,0 +1,47 @@
+# Luật cảnh báo vận hành FallGuard (Prometheus). Xem tại http://localhost:9090/alerts và trên Grafana.
+# Backend cũng tự sinh sự cố vận hành (bảng ops_events, web + thông báo đẩy cho admin); các luật này là lớp giám sát
+# độc lập từ bên ngoài, bắt được cả trường hợp chính API ngừng chạy.
+groups:
+  - name: fallguard
+    rules:
+      - alert: FallGuardApiDown
+        expr: up{job="fallguard"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "API FallGuard không phản hồi"
+          description: "Prometheus không lấy được /metrics từ API trong 1 phút: không nhận cảnh báo té ngã."
+      - alert: CameraOffline
+        expr: fallguard_camera_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Camera {{ $labels.camera }} mất kết nối"
+          description: "Worker không gửi heartbeat: camera này không được giám sát."
+      - alert: CameraLowFps
+        expr: fallguard_camera_up == 1 and fallguard_camera_fps < 5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Camera {{ $labels.camera }} xử lý chậm ({{ $value | printf \"%.1f\" }} khung/giây)"
+          description: "Mô hình cần khoảng 10 khung/giây; chậm hơn 5 khung/giây làm giảm khả năng phát hiện."
+      - alert: InputDrift
+        expr: fallguard_drift_status == 2
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "Drift dữ liệu đầu vào kéo dài 30 phút"
+          description: "PSI trung vị {{ with query \"fallguard_drift_median_psi\" }}{{ . | first | value | printf \"%.3f\" }}{{ end }}: dữ liệu camera khác dữ liệu huấn luyện."
+      - alert: MlflowDown
+        expr: fallguard_mlflow_up == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Mất kết nối MLflow"
+          description: "Tạm dừng đồng bộ registry và ghi run; phát hiện té ngã vẫn chạy."
+      - alert: RetrainRejected
+        expr: increase(fallguard_retrain_jobs{status="rejected"}[1h]) > 0
+        labels: { severity: info }
+        annotations:
+          summary: "Có job tái huấn luyện bị cổng chất lượng từ chối"
+          description: "Xem trang Tái huấn luyện để biết lý do."

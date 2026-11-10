@@ -1,0 +1,83 @@
+# FallGuard - triển khai bằng Docker Compose
+#   docker compose up -d --build                 # API + web + PostgreSQL + MLflow (http://localhost:5000)
+#   docker compose --profile monitoring up -d    # thêm Prometheus + Grafana
+# Worker xử lý camera chạy trực tiếp trên máy có camera / GPU (xem README), trỏ --api về http://<máy chủ>:8000
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fallguard
+      POSTGRES_USER: fallguard
+      POSTGRES_PASSWORD: ${FG_DB_PASSWORD:-fallguard}
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./deploy/postgres:/docker-entrypoint-initdb.d:ro   # tạo CSDL mlflow lần đầu
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fallguard"]
+      interval: 5s
+      retries: 10
+
+  mlflow:
+    build: deploy/mlflow
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"   # tắt 8 tiến trình job GenAI (~1,1 GB RAM) không dùng tới
+    command: >
+      mlflow server
+      --backend-store-uri postgresql+psycopg2://fallguard:${FG_DB_PASSWORD:-fallguard}@db:5432/mlflow
+      --artifacts-destination /mlartifacts
+      --host 0.0.0.0 --port 5000 --workers 1
+      --allowed-hosts mlflow:5000,localhost:5000,127.0.0.1:5000
+      --cors-allowed-origins http://localhost:8000
+      --expose-prometheus /tmp/mlflow-metrics
+    volumes: [mlartifacts:/mlartifacts]
+    ports: ["5000:5000"]
+
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+      mlflow: { condition: service_started }
+    environment:
+      FG_ENVIRONMENT: production
+      FG_DATABASE_URL: postgresql+psycopg://fallguard:${FG_DB_PASSWORD:-fallguard}@db:5432/fallguard
+      FG_SECRET_KEY: ${FG_SECRET_KEY:?Đặt FG_SECRET_KEY trong file .env}
+      FG_WORKER_TOKEN: ${FG_WORKER_TOKEN:?Đặt FG_WORKER_TOKEN trong file .env}
+      FG_FIRST_ADMIN_EMAIL: ${FG_FIRST_ADMIN_EMAIL:-admin@fallguard.local}
+      FG_FIRST_ADMIN_PASSWORD: ${FG_FIRST_ADMIN_PASSWORD:-admin123}
+      FG_MEDIA_DIR: /data/media
+      FG_MODELS_DIR: /models
+      FG_CORS_ORIGINS: '["http://localhost:8000"]'
+      FG_MLFLOW_TRACKING_URI: http://mlflow:5000
+      FG_MLFLOW_UI_URL: ${FG_MLFLOW_UI_URL:-http://localhost:5000}
+    volumes:
+      - media:/data/media
+      - ../05_models:/models:ro
+    ports: ["8000:8000"]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: [monitoring]
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${FG_GRAFANA_PASSWORD:-admin}
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana:/var/lib/grafana
+    ports: ["3000:3000"]
+
+volumes:
+  db:
+  media:
+  mlartifacts:
+  grafana:

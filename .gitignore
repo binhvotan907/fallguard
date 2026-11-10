@@ -1,0 +1,25 @@
+# Repo GitHub chỉ chứa MÃ NGUỒN của hệ thống FallGuard và gói mô hình nhỏ cần cho kiểm thử / CI.
+# KHÔNG đưa lên: dataset, video / keypoint cá nhân, báo cáo, notebook output, mô hình pose lớn, ứng viên tái huấn luyện.
+/*
+!/.gitignore
+!/README.md
+!/.github/
+
+# hệ thống (chi tiết bỏ qua trong 09_system/.gitignore: .env, node_modules, data, venv MLflow...)
+!/09_system/
+
+# lõi suy luận dùng chung cho demo / worker / kiểm định MLflow (chỉ file .py, không recordings / logs / video)
+!/06_demo/
+/06_demo/*
+!/06_demo/*.py
+
+# gói mô hình: đang triển khai + lịch sử registry (v1-v4); bỏ pose (YOLO, tải riêng) và candidates
+!/05_models/
+/05_models/*
+!/05_models/README.md
+!/05_models/deployed/
+!/05_models/archive/
+
+__pycache__/
+*.pyc
+.claude/

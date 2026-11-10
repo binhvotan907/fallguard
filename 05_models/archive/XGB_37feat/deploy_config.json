@@ -1,0 +1,57 @@
+{
+  "experiment": "M_XGB_T3data_s7",
+  "window_size": 30,
+  "fps": 30.0,
+  "threshold": 0.6,
+  "postprocess": {
+    "smooth": 1,
+    "k": 6,
+    "n": 10,
+    "merge": 0,
+    "confirm": 0
+  },
+  "inactive_thr": 4.903019832913273,
+  "confirm_min_fraction": 0.6,
+  "final_epochs": 405,
+  "fold_best_epochs": [
+    245,
+    760,
+    688,
+    405,
+    276
+  ],
+  "fold_thresholds": [
+    0.6,
+    0.34,
+    0.5,
+    0.87,
+    0.71
+  ],
+  "train_windows": 104267,
+  "class_weight": {
+    "0": 0.5501461540896764,
+    "1": 5.485427188552189
+  },
+  "consensus_val": {
+    "mean_dr": 0.8715021601861084,
+    "mean_drop": 0.019441674975074784,
+    "max_drop": 0.05084745762711862,
+    "mean_fa_sec": 61.38634526446758,
+    "mean_fa_strict": 158.0321324358852,
+    "mean_lat_eff": 540.0
+  },
+  "sanity_train_pr_auc": 0.9642484783385792,
+  "pose": {
+    "model": "yolo11m-pose.pt",
+    "imgsz": 1280,
+    "person_conf": 0.25,
+    "kp_conf": 0.3,
+    "half": true,
+    "ultralytics": "8.3.40"
+  },
+  "note": "Model train trên 24 scenario; kết quả đánh giá chính thức lấy từ OOF cross-validation của cùng cấu hình.",
+  "edge_gate": {
+    "margin_px": 4,
+    "window": 30
+  }
+}

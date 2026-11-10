@@ -1,0 +1,55 @@
+{
+  "experiment": "S2_R4_gru_s7",
+  "window_size": 30,
+  "fps": 30.0,
+  "threshold": 0.85,
+  "postprocess": {
+    "smooth": 11,
+    "k": 1,
+    "n": 1,
+    "merge": 0,
+    "confirm": 0
+  },
+  "inactive_thr": 5.69669642820411,
+  "confirm_min_fraction": 0.6,
+  "final_epochs": 30,
+  "fold_best_epochs": [
+    30,
+    26,
+    58,
+    48,
+    21
+  ],
+  "fold_thresholds": [
+    0.93,
+    0.66,
+    0.92,
+    0.9,
+    0.79
+  ],
+  "train_windows": 26201,
+  "class_weight": {
+    "0": 0.5481839484475688,
+    "1": 5.688449848024316
+  },
+  "consensus_val": {
+    "mean_dr": 0.8066666666666666,
+    "mean_drop": 0.03666666666666667,
+    "max_drop": 0.08333333333333326,
+    "mean_fa_sec": 90.32833559972423,
+    "mean_fa_strict": 187.46847545293835,
+    "mean_lat_eff": 820.0
+  },
+  "sanity_train_pr_auc": 0.7587497238753214,
+  "pose": {
+    "model": "yolo11m-pose.pt",
+    "imgsz": 1280,
+    "person_conf": 0.25,
+    "kp_conf": 0.3,
+    "half": true,
+    "ultralytics": "8.3.40"
+  },
+  "note": "Model train trên 24 scenario; kết quả đánh giá chính thức lấy từ OOF cross-validation của cùng cấu hình.",
+  "threshold_cv_median": 0.9,
+  "threshold_note": "2026-10-13: ha nguong 0.90 -> 0.85 sau phan tich do nhay (results/threshold_sensitivity). MCFD VAL (nguong chung, smooth 11): DR 74.4% -> 80.6%, canh bao sai 73.5 -> 108.4 giay/gio. Ban goc: deploy_config.thr090.json"
+}

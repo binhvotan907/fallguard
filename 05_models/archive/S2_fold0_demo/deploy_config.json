@@ -1,0 +1,1 @@
+{"experiment": "S2_R4_gru_s7", "threshold": 0.87, "postprocess": {"smooth": 11, "k": 1, "n": 1, "merge": 0, "confirm": 0}, "inactive_thr": 5.602195651766154}

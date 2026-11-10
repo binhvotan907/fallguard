@@ -1,0 +1,9 @@
+**/node_modules
+**/__pycache__
+backend/data
+web/dist
+mobile
+.git
+mlops/mlflow/.venv
+mlops/mlflow/data
+**/mlruns

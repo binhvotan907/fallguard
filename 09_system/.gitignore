@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+backend/data/
+web/node_modules/
+web/dist/
+mobile/node_modules/
+mobile/.expo/
+*.log
+mlruns/
+mlops/mlflow/.venv/
+mlops/mlflow/data/
