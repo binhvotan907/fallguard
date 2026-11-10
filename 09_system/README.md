@@ -83,6 +83,20 @@ docker compose --profile monitoring up -d       # thêm Prometheus (9090) + Graf
 Worker chạy ngoài Docker trên máy có camera (Docker Desktop trên Windows không truy cập được webcam):
 `python -m fallguard_worker --api http://<máy chủ>:8000 --token <FG_WORKER_TOKEN>`.
 
+## Chạy online (Cloudflare Tunnel từ laptop)
+
+```
+chay_online.bat      # Docker + tunnel, in ra địa chỉ https://<ngẫu nhiên>.trycloudflare.com và chép vào clipboard
+chay_worker.bat      # worker đọc camera trên laptop (token lấy từ .env)
+tat_online.bat       # tắt, giữ dữ liệu
+```
+
+- Chỉ API + web (cổng 8000) ra Internet qua HTTPS; PostgreSQL, MLflow, Prometheus, Grafana chỉ truy cập trong máy.
+- Không cần tên miền, không mở cổng modem: `cloudflared` chủ động kết nối ra Cloudflare.
+- Worker và camera ở trong nhà, chỉ gửi kết quả + keypoint (không gửi hình) lên API.
+- App điện thoại: nhập địa chỉ tunnel ở màn hình đăng nhập. Địa chỉ đổi mỗi lần tunnel khởi động lại
+  (`deploy/tunnel_url.ps1` in lại địa chỉ hiện tại); muốn địa chỉ cố định thì dùng named tunnel với tên miền riêng.
+
 ## Thành phần MLOps (theo đề cương)
 
 | Đề cương | Hiện thực |

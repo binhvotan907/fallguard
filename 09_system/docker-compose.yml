@@ -53,6 +53,7 @@ services:
       FG_CORS_ORIGINS: '["http://localhost:8000"]'
       FG_MLFLOW_TRACKING_URI: http://mlflow:5000
       FG_MLFLOW_UI_URL: ${FG_MLFLOW_UI_URL:-http://localhost:5000}
+      FORWARDED_ALLOW_IPS: "*"     # tin header X-Forwarded-* từ tunnel / reverse proxy (đúng https, IP người dùng)
     volumes:
       - media:/data/media
       - ../05_models:/models:ro
@@ -75,6 +76,16 @@ services:
       - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana:/var/lib/grafana
     ports: ["3000:3000"]
+
+  # Đưa web + API ra Internet qua Cloudflare Quick Tunnel (https://<ngẫu nhiên>.trycloudflare.com, không cần tên miền,
+  # không mở cổng modem). Chỉ API (cổng 8000) được công khai; MLflow, Grafana, Prometheus, PostgreSQL vẫn chỉ trong máy.
+  # Địa chỉ đổi mỗi lần tunnel khởi động lại → xem bằng deploy/tunnel_url.bat
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2024.12.2
+    restart: unless-stopped
+    depends_on: [api]
+    command: tunnel --no-autoupdate --url http://api:8000
 
 volumes:
   db:
