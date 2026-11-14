@@ -70,6 +70,15 @@ class Settings(BaseSettings):
     ops_enabled: bool = True
     ops_push: bool = True
     drift_sustain_minutes: int = 30      # drift phải kéo dài bấy nhiêu phút mới báo (tránh dao động ngắn)
+    # theo dõi chất lượng sau khi đổi mô hình production (so với phiên bản chạy trước đó, từ phản hồi người dùng)
+    quality_watch_enabled: bool = True
+    quality_watch_days: int = 14         # theo dõi trong ngần này ngày kể từ lúc đổi mô hình
+    quality_baseline_days: int = 30      # phiên bản trước được đo trên tối đa ngần này ngày chạy cuối cùng của nó
+    quality_min_hours: float = 24.0      # mỗi bên cần ít nhất ngần này giờ giám sát mới so sánh
+    quality_fa_ratio: float = 1.5        # báo nhầm / giờ của mô hình mới ≥ ngần này lần mô hình trước → suy giảm
+    quality_min_false_alarms: int = 3    # ... và có ít nhất ngần này lần báo nhầm (tránh kết luận từ 1-2 sự kiện)
+    quality_min_missed: int = 2          # bỏ sót: ít nhất ngần này cú ngã bị bỏ sót ...
+    quality_miss_delta: float = 0.10     # ... và tỉ lệ bỏ sót cao hơn mô hình trước ít nhất ngần này
     # kiểm thử video tải lên
     video_test_max_mb: int = 1024
     video_test_fps: float = 10.0             # tốc độ phân tích mặc định ≈ camera thật trên laptop (pose ~8-10 FPS)

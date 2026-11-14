@@ -5,6 +5,8 @@ Khác với cảnh báo té ngã (gửi người chăm sóc), đây là sự c�
   - drift                         : dữ liệu đầu vào khác dữ liệu huấn luyện kéo dài ≥ `drift_sustain_minutes`
   - mlflow_down                   : mất kết nối MLflow (phát hiện té ngã vẫn chạy, chỉ dừng đồng bộ registry / ghi run)
   - retrain_*                     : tự kích hoạt tái huấn luyện, kết quả cổng chất lượng, job lỗi
+  - model_degraded                : sau khi đổi mô hình production, báo nhầm / bỏ sót khi chạy thật xấu đi rõ rệt so với
+                                    phiên bản trước (từ phản hồi người dùng) → gợi ý quay lại phiên bản trước
 
 Mỗi sự cố có `key`; trong lúc sự cố còn mở thì không tạo trùng, hết sự cố thì tự đóng (resolved_at).
 Sự kiện mới được đẩy realtime tới admin trên web (WebSocket) và gửi thông báo đẩy tới điện thoại của admin.
@@ -134,12 +136,88 @@ def check_mlflow():
                         "tạm dừng đồng bộ registry và ghi run cho tới khi kết nối lại.")
 
 
+def _window_stats(db: Session, start, end) -> dict:
+    """Chất lượng khi chạy thật trong [start, end): giờ giám sát, báo nhầm, cú ngã phát hiện đúng, cú ngã bị bỏ sót.
+    Tính theo thời gian (mô hình nào đang production thì chịu trách nhiệm), vì báo bỏ sót không gắn phiên bản mô hình."""
+    from sqlalchemy import func
+    from ..models import Alert, AlertStatus, Prediction
+    secs = db.scalar(select(func.count(Prediction.id)).where(Prediction.ts >= start, Prediction.ts < end)) or 0
+    alerts = db.scalars(select(Alert).where(Alert.onset_at >= start, Alert.onset_at < end)).all()
+    fa = sum(1 for a in alerts if a.confirmed_at and a.verdict == "false_alarm")
+    detected = sum(1 for a in alerts if a.confirmed_at and a.verdict == "true_fall" and a.resolution != "missed")
+    missed = sum(1 for a in alerts if a.resolution == "missed"
+                 or (a.status == AlertStatus.CANCELLED and a.verdict == "true_fall"))
+    hours = secs / 3600
+    return {"hours": round(hours, 2), "false_alarms": fa, "detected": detected, "missed": missed,
+            "fa_per_hour": round(fa / hours, 4) if hours else None,
+            "miss_rate": round(missed / (missed + detected), 4) if missed + detected else None}
+
+
+def check_model_quality(now=None) -> OpsEvent | None:
+    """Sau khi đổi mô hình production: so chất lượng khi chạy thật (từ phản hồi của người nhà) với phiên bản chạy trước đó.
+    Suy giảm rõ rệt (báo nhầm / giờ tăng, hoặc bỏ sót nhiều hơn) → mở sự cố cho quản trị viên kèm gợi ý quay lại phiên bản
+    trước. Không tự quay lui: quyết định đổi mô hình luôn do người duyệt, giống lúc đưa mô hình lên."""
+    from datetime import timedelta
+    from ..models import ModelVersion
+    from . import registry
+    s = get_settings()
+    if not s.quality_watch_enabled:
+        return None
+    now = now or utcnow()
+    with SessionLocal() as db:
+        cur = registry.production(db)
+        if cur is None or cur.promoted_at is None:
+            return None
+        start = cur.promoted_at.replace(tzinfo=None)
+        now = now.replace(tzinfo=None)
+        if now - start > timedelta(days=s.quality_watch_days) or open_event(db, f"model_quality:{cur.id}"):
+            return None
+        prev = db.scalars(select(ModelVersion).where(ModelVersion.id != cur.id, ModelVersion.promoted_at.is_not(None),
+                                                     ModelVersion.promoted_at < cur.promoted_at)
+                          .order_by(ModelVersion.promoted_at.desc())).first()
+        if prev is None:
+            return None
+        base_start = max(prev.promoted_at.replace(tzinfo=None), start - timedelta(days=s.quality_baseline_days))
+        new, base = _window_stats(db, start, now), _window_stats(db, base_start, start)
+        if new["hours"] < s.quality_min_hours or base["hours"] < s.quality_min_hours:
+            return None
+        def vn(x, nd=1):   # số kiểu Việt Nam: dấu phẩy thập phân
+            return f"{x:.{nd}f}".replace(".", ",")
+
+        reasons = []
+        if new["false_alarms"] >= s.quality_min_false_alarms and new["fa_per_hour"] >= s.quality_fa_ratio * (base["fa_per_hour"] or 0):
+            reasons.append(f"báo nhầm {vn(new['fa_per_hour'] * 24)} lần mỗi 24 giờ giám sát ({new['false_alarms']} lần trong "
+                           f"{vn(new['hours'])} giờ), phiên bản trước {vn((base['fa_per_hour'] or 0) * 24)} lần")
+        if (new["missed"] >= s.quality_min_missed and new["miss_rate"] is not None
+                and new["miss_rate"] >= (base["miss_rate"] or 0) + s.quality_miss_delta):
+            reasons.append(f"bỏ sót {new['missed']}/{new['missed'] + new['detected']} cú ngã ({vn(new['miss_rate'] * 100, 0)}%), "
+                           f"phiên bản trước {vn((base['miss_rate'] or 0) * 100, 0)}%")
+        if not reasons:
+            return None
+        return raise_event(
+            db, f"model_quality:{cur.id}", "model_degraded", "warning",
+            f"Chất lượng giảm sau khi đổi sang mô hình v{cur.version}",
+            "So với v{} khi chạy thật: {}. Nên kiểm tra các cảnh báo gần đây; có thể quay lại phiên bản v{}.".format(
+                prev.version, "; ".join(reasons), prev.version),
+            data={"version_id": cur.id, "version": cur.version, "prev_version_id": prev.id, "prev_version": prev.version,
+                  "new": new, "base": base})
+
+
+_quality = {"last": 0.0}
+
+
 def check_periodic():
     for f in (check_drift, check_mlflow):
         try:
             f()
         except Exception:
             log.exception("ops: kiểm tra %s lỗi", f.__name__)
+    if time.time() - _quality["last"] >= 600:      # chất lượng sau khi đổi mô hình: mỗi 10 phút là đủ
+        _quality["last"] = time.time()
+        try:
+            check_model_quality()
+        except Exception:
+            log.exception("ops: kiểm tra chất lượng mô hình lỗi")
 
 
 # ------------------------------------------------------------------ tái huấn luyện

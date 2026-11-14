@@ -80,6 +80,10 @@ def promote(db: Session, mv: ModelVersion, user: User | None, reason: str = "pro
     db.add(AuditLog(user_id=user.id if user else None, action=f"model.{reason}", target=f"model:{mv.id}",
                     detail={"from": label(prev), "to": label(mv)}))
     db.commit()
+    from . import ops
+    for e in db.scalars(select(ops.OpsEvent).where(ops.OpsEvent.kind == "model_degraded", ops.OpsEvent.resolved_at.is_(None))).all():
+        if e.key != f"model_quality:{mv.id}":   # đã đổi sang phiên bản khác → sự cố của phiên bản cũ không còn hiệu lực
+            ops.resolve(db, e.key, f"Đã chuyển mô hình production sang {label(mv)}")
     commands.bump_config()   # worker thấy config_version đổi → nạp mô hình mới
     from . import mlflow_sync
     mlflow_sync.submit("push")   # alias production / staging trong MLflow Model Registry

@@ -1,5 +1,5 @@
 import { CheckCircleFilled, CloseCircleFilled, InfoCircleFilled, WarningFilled } from '@ant-design/icons'
-import { Badge, Button, Card, Empty, Segmented, Space, Tag, Tooltip, Typography } from 'antd'
+import { Badge, Button, Card, Empty, Popconfirm, Segmented, Space, Tag, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { useAction, useOps } from '../api/hooks'
@@ -20,6 +20,9 @@ export function OpsCard() {
   const { data, isLoading } = useOps(mode === 'open')
   const { can } = useAuth()
   const resolve = useAction((id: number) => api.post(`/api/ops/events/${id}/resolve`), { success: t('Đã đóng sự cố'), invalidate: [['ops']] })
+  // sự cố "chất lượng giảm sau khi đổi mô hình": quay lại phiên bản chạy trước đó (sự cố tự đóng khi đổi mô hình)
+  const rollback = useAction((versionId: number) => api.post(`/api/models/${versionId}/promote`),
+    { success: t('Đã quay lại phiên bản trước'), invalidate: [['ops'], ['models']] })
   const open = data?.open
   const nOpen = (open?.critical ?? 0) + (open?.warning ?? 0)
 
@@ -58,7 +61,16 @@ export function OpsCard() {
                   </Typography.Text>
                 </div>
                 {!e.resolved_at && can('admin') && (
-                  <Button size="small" onClick={() => resolve.mutate(e.id)} loading={resolve.isPending && resolve.variables === e.id}>{t('Đóng')}</Button>
+                  <Space direction="vertical" size={6} style={{ alignItems: 'flex-end' }}>
+                    {e.kind === 'model_degraded' && typeof e.data.prev_version_id === 'number' && (
+                      <Popconfirm title={`${t('Quay lại mô hình')} v${e.data.prev_version}?`}
+                        description={t('Worker sẽ nạp lại mô hình trong lần kiểm tra cấu hình kế tiếp.')}
+                        okText={t('Quay lại')} cancelText={t('Hủy')} onConfirm={() => rollback.mutate(e.data.prev_version_id as number)}>
+                        <Button size="small" type="primary" loading={rollback.isPending}>{t('Quay lại')} v{String(e.data.prev_version)}</Button>
+                      </Popconfirm>
+                    )}
+                    <Button size="small" onClick={() => resolve.mutate(e.id)} loading={resolve.isPending && resolve.variables === e.id}>{t('Đóng')}</Button>
+                  </Space>
                 )}
               </div>
             )
