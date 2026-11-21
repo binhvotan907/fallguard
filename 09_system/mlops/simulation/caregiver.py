@@ -4,6 +4,9 @@ Camera mô phỏng phát lại luồng UP-Fall (build_stream.py) qua worker. Scr
 và dùng nhãn thật của luồng (`*_gt.json`) để làm đúng việc một người chăm sóc sẽ làm:
   - cảnh báo đã xác nhận: nhận → đánh giá "Té ngã thật" nếu rơi vào một lần thử ngã (quanh khoảng ngã), ngược lại "Báo nhầm" → xử lý xong
   - cú ngã không có cảnh báo xác nhận nào: bấm "Báo bỏ sót" với khoảng thời gian ngã (giống người nhà kể lại sau khi xem camera)
+  - cảnh báo rơi vào khoảng nối giữa hai lần thử (build_stream.py chèn --gap giây không có người): xử lý xong nhưng KHÔNG đánh giá,
+    vì đó là hiện tượng của luồng ghép (người biến mất đột ngột), không phải sinh hoạt thật → không đi vào dữ liệu tái huấn luyện.
+    Job 15/11 cho thấy 21/26 "báo nhầm" là loại này (18 lần ngay sau video nhảy) và không cải thiện gì trên tập giữ riêng
 
 Thời gian: worker gán mốc thực = wall0 + t (t = thời gian trong luồng). wall0 lấy từ clip của cảnh báo đầu tiên; vị trí hiện tại của
 worker trong luồng lấy từ `frame_at` của camera (heartbeat), KHÔNG ước lượng theo --speed vì worker có thể xử lý chậm hơn
@@ -47,13 +50,16 @@ class Cam:
         self.to_resolve = []
         self.done_alerts, self.reported = set(), set()
         self.confirmed_st = []                   # thời điểm (luồng) onset của cảnh báo xác nhận
-        self.stats = {"true_fall": 0, "false_alarm": 0, "missed": 0, "skipped": 0}
+        self.stats = {"true_fall": 0, "false_alarm": 0, "missed": 0, "skipped": 0, "gap": 0}
 
     def st(self, wall: float) -> float:          # mốc thực → thời gian trong file gt
         return wall - self.wall0 + self.t_first
 
     def trial_at(self, t: float):
         return next((c for c in self.clips if c["start_t"] - 1.0 <= t <= c["end_t"] + 1.0), None)
+
+    def in_gap(self, t: float) -> bool:          # ngoài mọi lần thử = trong khoảng trống không có người
+        return not any(c["start_t"] <= t <= c["end_t"] for c in self.clips)
 
 
 def main():
@@ -94,6 +100,17 @@ def main():
                 t_on = cam.st(epoch(al["onset_at"]))
                 tr = cam.trial_at(t_on)
                 true = bool(tr and tr["is_fall"] and "fall_start_t" in tr and tr["fall_start_t"] - 3.0 <= t_on <= tr["end_t"] + 1.0)
+                if not true and cam.in_gap(t_on):
+                    # không có người trong khung hình: không phải sinh hoạt thật để dạy mô hình → đóng cảnh báo, không gắn nhãn
+                    if al["status"] == "confirmed":
+                        s.post(f"{a.api}/api/alerts/{al['id']}/acknowledge", timeout=10)
+                    if al["status"] in ("confirmed", "acknowledged"):
+                        s.post(f"{a.api}/api/alerts/{al['id']}/resolve", json={"note": "người chăm sóc ảo: khoảng nối luồng mô phỏng, không đánh giá"}, timeout=10)
+                    cam.done_alerts.add(al["id"])
+                    cam.stats["gap"] += 1
+                    events.append({"camera": cam.cid, "alert": al["id"], "verdict": None, "gap": True, "t": round(t_on, 2)})
+                    print(f"camera {cam.cid}: cảnh báo #{al['id']} t={t_on:.1f}s → khoảng nối, không đánh giá")
+                    continue
                 verdict = "true_fall" if true else "false_alarm"
                 if al["status"] == "confirmed":
                     s.post(f"{a.api}/api/alerts/{al['id']}/acknowledge", timeout=10)
