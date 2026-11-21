@@ -61,6 +61,11 @@ class DetsReplay:
 
 HEARTBEAT_S, FLUSH_S, CLIP_BEFORE_S, CLIP_AFTER_S, BUFFER_S, LIVE_FPS = 2.0, 5.0, 10.0, 5.0, 90.0, 8.0
 PREVIEW_FPS = 12.0   # camera thật: hình xem trực tiếp lấy khung mới nhất, tách khỏi tốc độ chạy mô hình
+LOST_S, RECONNECT_S = 10.0, 5.0   # camera mạng không có khung mới quá LOST_S giây → mở lại sau RECONNECT_S giây
+
+
+class CameraLost(RuntimeError):
+    """Camera mạng ngừng gửi khung hình (điện thoại tắt màn hình, Wi-Fi chập chờn...)."""
 
 
 def iso(ts: float) -> str:
@@ -96,6 +101,10 @@ class CameraRunner(threading.Thread):
                 self._run()
                 if not self.loop_files:
                     break
+            except CameraLost as e:                 # mất tín hiệu: báo lên web rồi mở lại camera (mô hình đã nạp sẵn, mở lại nhanh)
+                log.warning("camera %s: %s", self.cid, e)
+                self.api.heartbeat({"camera_id": self.cid, "status": "error", "message": str(e)})
+                self._halt.wait(RECONNECT_S)
             except Exception as e:
                 log.exception("camera %s lỗi", self.cid)
                 self.api.heartbeat({"camera_id": self.cid, "status": "error", "message": str(e)[:500]})
@@ -141,18 +150,20 @@ class CameraRunner(threading.Thread):
         m = {"n": 0, "pose": 0.0, "model": 0.0, "people": 0.0, "kp": [], "t": time.perf_counter()}
         viewers, last_live, last_hb, last_flush = 0, 0.0, 0.0, time.perf_counter()
         t0, wall0, last_idx = None, None, -1
+        last_frame_t = time.perf_counter()          # lần cuối nhận được khung hình mới (phát hiện mất tín hiệu)
         try:
             while not self._halt.is_set():
                 ok, frame, ts, idx = reader.read()
-                if not ok:
-                    if reader.is_file:
+                if not ok or idx == last_idx:
+                    if not ok and reader.is_file:
                         return                       # hết file (vòng ngoài mở lại nếu --loop-files)
-                    time.sleep(0.005)
+                    if not reader.is_file and time.perf_counter() - last_frame_t > LOST_S:
+                        # camera mạng (DroidCam, RTSP) rớt dù chỉ một lần thì OpenCV không tự đọc tiếp → thoát để run() mở lại;
+                        # không có nhánh này worker im lặng mãi, web chỉ thấy "Mất kết nối"
+                        raise CameraLost(f"Mất tín hiệu camera hơn {LOST_S:.0f} s - đang kết nối lại")
+                    time.sleep(0.005 if not ok else 0.002)
                     continue
-                if idx == last_idx:
-                    time.sleep(0.002)
-                    continue
-                last_idx = idx
+                last_idx, last_frame_t = idx, time.perf_counter()
                 img = prepare_frame(frame) if pose is not None else frame
                 tp = time.perf_counter()
                 dets = pose.detect_all(img) if pose is not None else reader.dets
