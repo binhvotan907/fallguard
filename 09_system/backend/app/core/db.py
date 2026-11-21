@@ -1,7 +1,7 @@
 import json
 import math
 from collections.abc import Iterator
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import DateTime, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -71,6 +71,14 @@ class UTCDateTime(TypeDecorator):
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+# giờ Việt Nam (UTC+7, không có giờ mùa hè) cho chuỗi hiển thị cho người dùng; dữ liệu trong DB vẫn lưu UTC
+VN = timezone(timedelta(hours=7))
+
+
+def vnnow() -> datetime:
+    return datetime.now(VN)
 
 
 class Base(DeclarativeBase):

@@ -50,6 +50,12 @@ const CHECK: Record<string, string> = {
   holdout_recall: 'Tập giữ riêng: phát hiện ngã',
   holdout_false_alarms: 'Tập giữ riêng: video sinh hoạt bị báo nhầm',
 }
+// nhãn ngắn cho bảng lịch sử (cột hẹp); nhãn đầy đủ hiện khi rê chuột và trong khung Chi tiết
+const CHECK_SHORT: Record<string, string> = {
+  val_pr_auc: 'PR-AUC (VAL)',
+  holdout_recall: 'Bắt được ngã',
+  holdout_false_alarms: 'Báo nhầm',
+}
 const STEPS = [
   { icon: <LikeOutlined />, title: 'Phản hồi', desc: 'Người dùng bấm Té ngã thật / Báo nhầm / Báo bỏ sót' },
   { icon: <FileSearchOutlined />, title: 'Xuất dữ liệu', desc: 'Clip keypoint + nhãn, gói mô hình đang chạy' },
@@ -65,16 +71,19 @@ function stepOf(s?: string) {
 
 const fmtCheck = (c: Check, v: number, d?: string) => d ?? (c.name === 'val_pr_auc' ? v.toFixed(3) : c.name === 'holdout_recall' ? `${(v * 100).toFixed(1)}%` : String(v))
 
-function GateView({ gate }: { gate: Gate }) {
+function GateView({ gate, compact }: { gate: Gate; compact?: boolean }) {
   return (
-    <div className="gate">
+    <div className={`gate${compact ? ' compact' : ''}`}>
       {gate.checks.map((c) => (
         <div key={c.name} className={`gate-row ${c.ok ? 'ok' : 'bad'}`}>
-          {c.ok ? <CheckCircleFilled /> : <CloseCircleFilled />}
-          <span className="gate-name">{t(CHECK[c.name] ?? c.name)}</span>
-          <span className="mono">{fmtCheck(c, c.old, c.old_detail)}</span>
-          <span className="gate-arrow">→</span>
-          <b className="mono">{fmtCheck(c, c.new, c.new_detail)}</b>
+          <span className="gate-label">{c.ok ? <CheckCircleFilled /> : <CloseCircleFilled />}{compact
+            ? <Tooltip title={t(CHECK[c.name] ?? c.name)}><span className="gate-name">{t(CHECK_SHORT[c.name] ?? c.name)}</span></Tooltip>
+            : <span className="gate-name">{t(CHECK[c.name] ?? c.name)}</span>}</span>
+          <span className="gate-val">
+            <span className="mono">{fmtCheck(c, c.old, c.old_detail)}</span>
+            <span className="gate-arrow">→</span>
+            <b className="mono">{fmtCheck(c, c.new, c.new_detail)}</b>
+          </span>
         </div>
       ))}
       {gate.reasons.length > 0 && <Typography.Text type="warning" style={{ fontSize: 12.5 }}>{gate.reasons.join('; ')}</Typography.Text>}
@@ -105,15 +114,18 @@ export default function RetrainPage() {
   const columns: ColumnsType<Job> = [
     { title: 'Job', key: 'id', width: 64, render: (_, j) => <b>#{j.id}</b> },
     { title: t('Trạng thái'), key: 'st', width: 176, render: (_, j) => <Tag color={STATUS[j.status]?.color} icon={STATUS[j.status]?.icon}>{t(STATUS[j.status]?.label ?? j.status)}</Tag> },
-    { title: t('Chính sách'), key: 'pol', width: 104, responsive: ['lg'], render: (_, j) => <Tag>{t(POLICY[j.policy ?? 'all']?.label ?? j.policy ?? '')}</Tag> },
-    { title: t('Phản hồi'), key: 'fb', width: 130, responsive: ['md'], render: (_, j) => j.export
+    { title: t('Chính sách'), key: 'pol', width: 104, responsive: ['xxl'], render: (_, j) => <Tag>{t(POLICY[j.policy ?? 'all']?.label ?? j.policy ?? '')}</Tag> },
+    { title: t('Phản hồi'), key: 'fb', width: 112, responsive: ['md'], render: (_, j) => j.export
       ? <Tooltip title={t('{f} té ngã thật - {a} báo nhầm - {m} bỏ sót', { f: j.export.fall - j.export.missed, a: j.export.adl, m: j.export.missed })}>
           <span>{j.export.n} clip <Typography.Text type="secondary">({j.export.fall}/{j.export.adl})</Typography.Text></span></Tooltip>
       : '-' },
-    { title: t('Cổng chất lượng'), key: 'gate', render: (_, j) => j.gate ? <GateView gate={j.gate} /> : <Typography.Text type="secondary">-</Typography.Text> },
-    { title: t('Bắt đầu'), key: 't', width: 120, responsive: ['xl'], render: (_, j) => <Tooltip title={fmtTime(j.created_at)}>{fromNow(j.created_at)}</Tooltip> },
-    { title: t('Thời gian'), key: 'd', width: 90, responsive: ['xl'], render: (_, j) => j.finished_at ? duration((Date.parse(j.finished_at) - Date.parse(j.created_at)) / 1000) : '-' },
-    { title: '', key: 'act', width: 190, render: (_, j) => (
+    { title: t('Cổng chất lượng'), key: 'gate', render: (_, j) => j.gate ? <GateView gate={j.gate} compact /> : <Typography.Text type="secondary">-</Typography.Text> },
+    { title: t('Bắt đầu'), key: 't', width: 140, responsive: ['xl'], render: (_, j) => (
+      <Tooltip title={fmtTime(j.created_at)}><div>
+        <div>{fromNow(j.created_at)}</div>
+        {j.finished_at && <div className="cell-sub">{t('chạy {d}', { d: duration((Date.parse(j.finished_at) - Date.parse(j.created_at)) / 1000) })}</div>}
+      </div></Tooltip>) },
+    { title: '', key: 'act', width: 220, render: (_, j) => (
       <Space>
         <Button size="small" onClick={() => setDetail(j.id)}>{t('Chi tiết')}</Button>
         {can('admin') && j.status === 'passed' && (
@@ -206,7 +218,7 @@ export default function RetrainPage() {
       </FadeIn>
 
       <Card title={t('Lịch sử tái huấn luyện')}>
-        <Table rowKey="id" columns={columns} dataSource={jobs.data ?? []} loading={jobs.isLoading} pagination={false} tableLayout="fixed"
+        <Table rowKey="id" columns={columns} dataSource={jobs.data ?? []} loading={jobs.isLoading} pagination={false} tableLayout="fixed" scroll={{ x: 840 }}
           locale={{ emptyText: <Empty description={t('Chưa có lần tái huấn luyện nào')} /> }} />
       </Card>
 

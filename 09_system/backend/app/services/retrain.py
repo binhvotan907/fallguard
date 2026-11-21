@@ -25,7 +25,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..core.config import SYSTEM_DIR, get_settings
-from ..core.db import SessionLocal, utcnow
+from ..core.db import SessionLocal, utcnow, vnnow
 from ..models import Alert, AuditLog, ModelVersion, RetrainJob, User
 from . import drift, registry
 from .realtime import hub
@@ -52,7 +52,7 @@ def _workdir(job_id: int) -> Path:
 
 
 def _append_log(db: Session, job: RetrainJob, msg: str):
-    line = f"[{utcnow():%H:%M:%S}] {msg}"
+    line = f"[{vnnow():%H:%M:%S}] {msg}"   # giờ Việt Nam, khớp với mốc thời gian hiển thị trên web
     log.info("retrain job %s: %s", job.id, msg)
     job.log = ((job.log or "") + line + "\n")[-20000:]
     db.commit()

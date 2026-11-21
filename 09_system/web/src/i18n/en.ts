@@ -790,4 +790,7 @@ export const EN: Record<string, string> = {
   "Thêm thành viên": "Add member",
   "Sửa thành viên": "Edit member",
   "Đã lưu thành viên": "Member saved",
+  "Bắt được ngã": "Falls caught",
+  "PR-AUC (VAL)": "PR-AUC (VAL)",
+  "chạy {d}": "ran {d}",
 }

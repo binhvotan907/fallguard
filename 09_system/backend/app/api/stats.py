@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..core.db import get_db, utcnow
+from ..core.db import VN, get_db, utcnow
 from ..models import Alert, AlertStatus, Camera, CameraMetric, Prediction, User
 from ..schemas import DailyCount, OverviewStats
 from ..services import drift as drift_svc
@@ -16,8 +16,6 @@ from .deps import get_current_user, require_staff, visible_camera_ids
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 mon = APIRouter(prefix="/api/monitoring", tags=["monitoring"], dependencies=[Depends(require_staff)])
-
-VN = timezone(timedelta(hours=7))
 
 
 def _alerts(db: Session, user: User, since: datetime):

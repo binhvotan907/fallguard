@@ -151,12 +151,17 @@
 @keyframes pipe-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
 @media (max-width: 1100px) { .pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pipe-step::after { display: none; } }
 @media (max-width: 560px) { .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.gate { display: flex; flex-direction: column; gap: 4px; }
-.gate-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.gate { display: flex; flex-direction: column; gap: 6px; }
+/* tên tiêu chí xuống dòng theo từ; cụm số "cũ → mới" không bao giờ bị bẻ, cột hẹp thì cả cụm xuống dòng dưới */
+.gate-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 2px; font-size: 12.5px; }
+.gate-label { display: flex; align-items: flex-start; gap: 8px; flex: 1 1 180px; min-width: 0; }
+.gate-label .anticon { margin-top: 3px; }
 .gate-row.ok .anticon { color: var(--success); }
 .gate-row.bad .anticon { color: var(--warning); }
-.gate-name { color: var(--muted); min-width: 0; flex: 1; }
+.gate-name { color: var(--muted); overflow-wrap: normal; word-break: normal; }
+.gate-val { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; margin-left: auto; }
 .gate-arrow { color: var(--faint); }
+.gate.compact .gate-label { flex-basis: 96px; }
 .job-log { margin: 0; max-height: 340px; overflow: auto; font-size: 12px; line-height: 1.6; white-space: pre-wrap; color: var(--muted); }
 
 /* ---------- kiểm thử video ---------- */
@@ -169,6 +174,9 @@
 /* ---------- bảng: không cuộn ngang - nội dung dài tự xuống dòng hoặc cắt "…" (rê chuột xem đủ) ---------- */
 .ant-table-wrapper .ant-table-cell { overflow-wrap: anywhere; }
 .ant-table-wrapper .ant-table-thead > tr > th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* cột đầu / cột cuối cách mép thẻ bằng khoảng lề của thẻ (24 px), không sát lề */
+.ant-table-wrapper .ant-table-thead > tr > th:first-child, .ant-table-wrapper .ant-table-tbody > tr > td:first-child { padding-inline-start: 24px !important; }
+.ant-table-wrapper .ant-table-thead > tr > th:last-child, .ant-table-wrapper .ant-table-tbody > tr > td:last-child { padding-inline-end: 24px !important; }
 .cell-ellipsis { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nowrap { white-space: nowrap; }
 
@@ -194,3 +202,13 @@
 .invite-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); flex-wrap: wrap; }
 .alarm-person { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); margin-bottom: 12px; }
 .alarm-calls { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Chrome tô nền xanh nhạt cho ô được tự động điền (autofill); ô antd có khung bọc ngoài nên nền đó hiện thành
+   một dải chữ nhật lệch khung. Phủ lại bằng màu nền thẻ, giữ màu chữ theo giao diện sáng / tối. */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  -webkit-text-fill-color: var(--text) !important;
+  caret-color: var(--text);
+  transition: background-color 99999s ease-out 0s;
+}

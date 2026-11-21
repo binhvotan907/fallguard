@@ -57,7 +57,7 @@ export default function AlertsPage() {
   }
 
   const columns: ColumnsType<Alert> = [
-    { title: t('Mã'), dataIndex: 'id', width: 72, render: (id: number) => <span className="mono" style={{ color: 'var(--faint)' }}>#{id}</span> },
+    { title: t('Mã'), dataIndex: 'id', width: 88, render: (id: number) => <span className="mono" style={{ color: 'var(--faint)' }}>#{id}</span> },
     {
       title: t('Camera|cột'), key: 'cam', render: (_, a) => (
         <div className="cell-cam">
