@@ -92,6 +92,11 @@ def set_verdict(db: Session, a: Alert, user: User, verdict: str, note: str | Non
     db.add(AlertEvent(alert=a, kind="verdict", user_id=user.id, message=label + (f" - {note}" if note else "")))
     db.add(AuditLog(user_id=user.id, action="alert.verdict", target=f"alert:{a.id}", detail={"verdict": verdict}))
     db.commit()
+    if verdict == "false_alarm" and a.status in AlertStatus.OPEN:
+        # báo nhầm = không có ai ngã → không còn gì phải xử lý: đóng luôn cảnh báo (và bỏ trạng thái "đã ngã" trong worker),
+        # nếu không cảnh báo vẫn treo ở "đã nhận" và màn hình giám sát vẫn hiện "Té ngã"
+        resolve(db, a, user, "Báo nhầm - không có ai ngã, đóng cảnh báo")
+        return
     publish(a, "alert.updated")
 
 
