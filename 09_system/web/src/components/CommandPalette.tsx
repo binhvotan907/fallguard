@@ -1,5 +1,5 @@
 import {
-  AlertOutlined, AuditOutlined, BulbOutlined, GlobalOutlined, DashboardOutlined, DeploymentUnitOutlined, DesktopOutlined, LineChartOutlined, LogoutOutlined,
+  AlertOutlined, AuditOutlined, BulbOutlined, CloseOutlined, GlobalOutlined, DashboardOutlined, DeploymentUnitOutlined, DesktopOutlined, LineChartOutlined, LogoutOutlined,
   SearchOutlined, SettingOutlined, TeamOutlined, VideoCameraOutlined,
 } from '@ant-design/icons'
 import { Modal } from 'antd'
@@ -89,7 +89,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)) }
             if (e.key === 'Enter') run(filtered[active])
           }} />
-        <kbd>Esc</kbd>
+        <button type="button" className="cmdk-close" onClick={onClose} aria-label={t('Đóng')} title={t('Đóng')}><CloseOutlined /></button>
       </div>
       <div className="cmdk-list">
         {!filtered.length && <div className="empty-soft">{t('Không tìm thấy kết quả cho “')}{q}”</div>}

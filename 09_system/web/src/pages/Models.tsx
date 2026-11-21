@@ -112,7 +112,7 @@ export default function ModelsPage() {
       <Alert type="info" showIcon style={{ marginBottom: 16 }}
         message={t('Chỉ số PR-AUC trên tập VAL MCFD (grouped 5-fold CV); tỉ lệ phát hiện / báo nhầm trên test ngoài (Le2i, UP-Fall, URFD) bằng code demo nhiều người.')} />
       <Card>
-        <Table rowKey="id" columns={columns} dataSource={data} loading={isLoading} pagination={false} tableLayout="fixed"
+        <Table rowKey="id" columns={columns} dataSource={data} loading={isLoading} pagination={false} tableLayout="fixed" scroll={{ x: 920 }}
           expandable={{ expandedRowRender: (m) => (
             <Descriptions size="small" column={1} items={[
               { key: 'path', label: t('Gói mô hình'), children: <span className="mono">{m.package_path}</span> },

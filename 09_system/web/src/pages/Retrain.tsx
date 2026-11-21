@@ -163,7 +163,7 @@ export default function RetrainPage() {
           </Popconfirm>
         </>} />
 
-      <div className="kpi-grid" style={{ marginBottom: 16 }}>
+      <div className="kpi-grid kpi-4" style={{ marginBottom: 16 }}>
         <StatCard icon={<LikeOutlined />} label={t('Phản hồi dùng được')} value={s?.all.total} tone="brand"
           foot={t('{n} phản hồi mới từ lần huấn luyện trước', { n: s?.since_last_job.total ?? 0 })} />
         <StatCard icon={<CheckCircleFilled />} label={t('Té ngã thật')} value={s?.all.true_fall} tone="ok" foot={t('cảnh báo đúng, có clip keypoint')} />

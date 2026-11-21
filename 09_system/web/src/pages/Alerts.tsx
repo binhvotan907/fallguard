@@ -57,18 +57,25 @@ export default function AlertsPage() {
   }
 
   const columns: ColumnsType<Alert> = [
-    { title: t('Mã'), dataIndex: 'id', width: 88, render: (id: number) => <span className="mono" style={{ color: 'var(--faint)' }}>#{id}</span> },
+    // điện thoại (< 576 px): một cột gộp camera, trạng thái, thời điểm; các cột chi tiết chỉ hiện từ màn hình sm trở lên
+    { title: t('Cảnh báo'), key: 'm', responsive: ['xs'], render: (_, a) => (
+      <div className="m-cell">
+        <div className="m-row"><b className="cell-ellipsis">{a.camera.name}</b><span className="mono" style={{ color: 'var(--faint)' }}>#{a.id}</span></div>
+        <div className="m-row"><StatusPill status={a.status} /><span className="cell-sub">{dayjs(a.onset_at).format('HH:mm DD/MM')} - {fromNow(a.onset_at)}</span></div>
+        {a.verdict && <div><VerdictTag verdict={a.verdict} /></div>}
+      </div>) },
+    { title: t('Mã'), dataIndex: 'id', width: 88, responsive: ['sm'], render: (id: number) => <span className="mono" style={{ color: 'var(--faint)' }}>#{id}</span> },
     {
-      title: t('Camera|cột'), key: 'cam', render: (_, a) => (
+      title: t('Camera|cột'), key: 'cam', responsive: ['sm'], render: (_, a) => (
         <div className="cell-cam">
           <span className="ic"><VideoCameraOutlined /></span>
           <div style={{ minWidth: 0 }}><div className="cell-main">{a.camera.name}</div><div className="cell-sub">{a.camera.location ?? '-'}</div></div>
         </div>
       ),
     },
-    { title: t('Trạng thái'), dataIndex: 'status', width: 176, render: (s: Alert['status']) => <StatusPill status={s} /> },
+    { title: t('Trạng thái'), dataIndex: 'status', width: 176, responsive: ['sm'], render: (s: Alert['status']) => <StatusPill status={s} /> },
     {
-      title: t('Thời điểm'), dataIndex: 'onset_at', width: 150, render: (v: string) => (
+      title: t('Thời điểm'), dataIndex: 'onset_at', width: 150, responsive: ['sm'], render: (v: string) => (
         <Tooltip title={fmtTime(v)}><div><div className="cell-main" style={{ fontWeight: 550 }}>{dayjs(v).format('HH:mm:ss')}</div><div className="cell-sub">{dayjs(v).format('DD/MM')} - {fromNow(v)}</div></div></Tooltip>
       ),
     },

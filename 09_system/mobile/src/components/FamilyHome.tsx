@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { get, post } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -22,8 +22,6 @@ const STATE: Record<FamilyState, { label: string; icon: IconName; tone: (t: Them
   offline: { label: 'Mất kết nối', icon: 'cloud-offline-outline', tone: (t) => [t.muted, t.surface2] },
 }
 
-const age = (y: number | null | undefined) => (y ? new Date().getFullYear() - y : null)
-const call = (n: string) => void Linking.openURL(`tel:${n.replace(/\s+/g, '')}`)
 
 export function RedeemBox({ onDone }: { onDone?: () => void }) {
   const tr = useT()
@@ -61,7 +59,6 @@ function FamilyCard({ c }: { c: FamilyCamera }) {
   const [busy, setBusy] = useState(false)
   const st = STATE[c.state]
   const [fg, bg] = st.tone(t)
-  const p = c.profile
   const a = c.open_alert
   const ack = async () => {
     if (!a) return
@@ -104,21 +101,6 @@ function FamilyCard({ c }: { c: FamilyCamera }) {
         </View>
       )}
 
-      <Pressable onPress={() => router.push(`/profile/${c.id}`)} style={[s.person, { backgroundColor: t.surface2 }]}>
-        <View style={[s.avatar, { backgroundColor: t.primarySoft }]}>
-          {p?.person_name
-            ? <T v="label" color="primary" style={{ fontFamily: FONT.bold, fontSize: 16 }}>{p.person_name.split(' ').pop()?.[0]?.toUpperCase()}</T>
-            : <Ionicons name="id-card-outline" size={18} color={t.primary} />}
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          {p?.person_name ? <>
-            <T v="label">{p.person_name}{age(p.birth_year) ? <T v="small" color="muted">{` - ${tr('{n} tuổi', { n: age(p.birth_year)! })}`}</T> : null}</T>
-            {p.address ? <T v="small" color="muted" numberOfLines={1}>{p.address}</T> : null}
-          </> : <T v="small" color="muted">{tr('Thêm hồ sơ người được chăm sóc để hiện trên màn hình báo động')}</T>}
-        </View>
-        {p?.phone ? <Ionicons name="call" size={20} color={t.success} onPress={() => call(p.phone!)} /> : <Ionicons name="chevron-forward" size={18} color={t.faint} />}
-      </Pressable>
-
       <View style={s.facts}>
         <T v="small" color="muted"><Ionicons name="time-outline" size={12} /> {tr('Lần ngã gần nhất')}: <T v="small" style={{ fontFamily: FONT.semibold }}>{c.last_fall_at ? fromNow(tr, c.last_fall_at) : tr('chưa có')}</T></T>
         <T v="small" color="muted"><Ionicons name="calendar-outline" size={12} /> {tr('7 ngày qua')}: <T v="small" style={{ fontFamily: FONT.semibold }}>{tr('{n} lần', { n: c.falls_7d })}</T></T>
@@ -126,9 +108,7 @@ function FamilyCard({ c }: { c: FamilyCamera }) {
       </View>
 
       <View style={s.actions}>
-        <Button title={p?.emergency_number ? tr('Trực tiếp') : tr('Xem trực tiếp')} icon="videocam-outline" size="sm" onPress={() => router.push(`/camera/${c.id}`)} style={{ flex: 1 }} />
-        <Button title={tr('Hồ sơ')} icon="id-card-outline" size="sm" onPress={() => router.push(`/profile/${c.id}`)} style={{ flex: 1 }} />
-        {p?.emergency_number ? <Button title={p.emergency_number} icon="medkit-outline" size="sm" onPress={() => call(p.emergency_number)} color={t.danger} /> : null}
+        <Button title={tr('Xem trực tiếp')} icon="videocam-outline" size="sm" onPress={() => router.push(`/camera/${c.id}`)} style={{ flex: 1 }} />
       </View>
     </Card>
   )
@@ -182,8 +162,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   alert: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 10 },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12 },
-  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   actions: { flexDirection: 'row', gap: 8 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12 },

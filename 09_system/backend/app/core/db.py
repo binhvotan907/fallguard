@@ -97,6 +97,8 @@ def get_db() -> Iterator[Session]:
 _ADDED_COLUMNS = {
     "cameras": {"created_by_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL"},
 }
+# bảng của tính năng đã bỏ: care_profiles (hồ sơ người được chăm sóc - hợp với viện dưỡng lão hơn là gia đình)
+_DROPPED_TABLES = ("care_profiles",)
 
 
 def ensure_columns() -> None:
@@ -111,3 +113,6 @@ def ensure_columns() -> None:
             for name, ddl in cols.items():
                 if name not in have:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+        for table in _DROPPED_TABLES:
+            if insp.has_table(table):
+                conn.execute(text(f"DROP TABLE {table}"))

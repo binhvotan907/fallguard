@@ -35,13 +35,7 @@ export default function UsersPage() {
   }
   const camName = (id: number) => cams.find((c) => c.id === id)?.name ?? `#${id}`
 
-  const columns: ColumnsType<User> = [
-    { title: t('Người dùng'), key: 'u', render: (_, u) => <Space direction="vertical" size={0}><b>{u.full_name}</b><Typography.Text type="secondary" style={{ fontSize: 12 }}>{u.email}{u.phone ? ` - ${u.phone}` : ''}</Typography.Text></Space> },
-    { title: t('Vai trò'), dataIndex: 'role', width: 120, render: (r: Role) => <Tag color={ROLE[r].color}>{ROLE[r].label}</Tag> },
-    { title: t('Camera'), key: 'cams', responsive: ['md'], render: (_, u) => u.role === 'viewer' ? (u.camera_ids.length ? u.camera_ids.map((id) => <Tag key={id}>{camName(id)}</Tag>) : <Typography.Text type="secondary">{t('Chưa gán')}</Typography.Text>) : <Typography.Text type="secondary">{t('Tất cả')}</Typography.Text> },
-    { title: t('Trạng thái'), dataIndex: 'is_active', width: 130, responsive: ['md'], render: (a: boolean) => <Badge status={a ? 'success' : 'default'} text={a ? t('Hoạt động') : t('Đã khóa')} /> },
-    { title: t('Đăng nhập gần nhất'), dataIndex: 'last_login_at', width: 150, responsive: ['lg'], render: (v) => fromNow(v) },
-    { title: '', key: 'act', width: 100, render: (_, u) => (
+  const actions = (u: User) => (
       <Space>
         <Button size="small" icon={<EditOutlined />} onClick={() => open(u)} />
         {u.id !== me?.id && (
@@ -49,7 +43,25 @@ export default function UsersPage() {
             <Button size="small" danger icon={<DeleteOutlined />} />
           </Popconfirm>
         )}
-      </Space>) },
+      </Space>
+  )
+  const camTags = (u: User) => u.role === 'viewer' ? (u.camera_ids.length ? <div className="tag-wrap">{u.camera_ids.map((id) => <Tag key={id} style={{ margin: 0 }}>{camName(id)}</Tag>)}</div> : <Typography.Text type="secondary">{t('Chưa gán')}</Typography.Text>) : <Typography.Text type="secondary">{t('Tất cả')}</Typography.Text>
+
+  const columns: ColumnsType<User> = [
+    // điện thoại (< 576 px): một cột gộp; các cột chi tiết chỉ hiện từ màn hình sm trở lên
+    { title: t('Người dùng'), key: 'm', responsive: ['xs'], render: (_, u) => (
+      <div className="m-cell">
+        <div className="m-row"><b>{u.full_name}</b><Tag color={ROLE[u.role].color} style={{ margin: 0 }}>{ROLE[u.role].label}</Tag></div>
+        <span className="cell-sub">{u.email}{u.phone ? ` - ${u.phone}` : ''}</span>
+        {camTags(u)}
+        <div className="m-row"><Badge status={u.is_active ? 'success' : 'default'} text={u.is_active ? t('Hoạt động') : t('Đã khóa')} />{actions(u)}</div>
+      </div>) },
+    { title: t('Người dùng'), key: 'u', responsive: ['sm'], render: (_, u) => <Space direction="vertical" size={0}><b>{u.full_name}</b><Typography.Text type="secondary" style={{ fontSize: 12 }}>{u.email}{u.phone ? ` - ${u.phone}` : ''}</Typography.Text></Space> },
+    { title: t('Vai trò'), dataIndex: 'role', width: 190, responsive: ['sm'], render: (r: Role) => <Tag color={ROLE[r].color} style={{ whiteSpace: 'nowrap', margin: 0 }}>{ROLE[r].label}</Tag> },
+    { title: t('Camera'), key: 'cams', responsive: ['md'], render: (_, u) => camTags(u) },
+    { title: t('Trạng thái'), dataIndex: 'is_active', width: 130, responsive: ['md'], render: (a: boolean) => <Badge status={a ? 'success' : 'default'} text={a ? t('Hoạt động') : t('Đã khóa')} /> },
+    { title: t('Đăng nhập gần nhất'), dataIndex: 'last_login_at', width: 180, responsive: ['lg'], render: (v) => fromNow(v) },
+    { title: '', key: 'act', width: 116, responsive: ['sm'], render: (_, u) => actions(u) },
   ]
 
   return (

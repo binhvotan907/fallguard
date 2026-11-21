@@ -1,8 +1,8 @@
-import { AlertFilled, CheckOutlined, EyeOutlined, MedicineBoxOutlined, MutedOutlined, PhoneOutlined, SoundOutlined } from '@ant-design/icons'
+import { AlertFilled, CheckOutlined, EyeOutlined, MutedOutlined, SoundOutlined } from '@ant-design/icons'
 import { Button, Modal } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { api, authUrl } from '../api/client'
-import { useAction, useCareProfile } from '../api/hooks'
+import { useAction } from '../api/hooks'
 import { useAuth } from '../auth/AuthContext'
 import { useRealtime } from '../realtime/RealtimeProvider'
 import { fmtTime, fromNow } from '../utils/format'
@@ -14,7 +14,6 @@ export function AlarmCenter() {
   const nav = useNavigate()
   const a = alarms[0]
   const { can } = useAuth()
-  const { data: p } = useCareProfile(a?.camera.id)
   const ack = useAction((id: number) => api.post(`/api/alerts/${id}/acknowledge`), {
     success: t('Đã nhận xử lý cảnh báo'),
     invalidate: [['alerts'], ['overview'], ['family']],
@@ -33,17 +32,6 @@ export function AlarmCenter() {
       </div>
       <div className="alarm-body">
         {a.has_snapshot && <img className="alarm-snap" src={authUrl(`/api/alerts/${a.id}/snapshot`)} alt={t('Hình lúc xác nhận té ngã')} />}
-        {p?.person_name && (
-          <div className="alarm-person">
-            <div><b>{p.person_name}</b>{p.birth_year ? ` - ${t('{n} tuổi', { n: new Date().getFullYear() - p.birth_year })}` : ''}{p.address ? <div className="cell-sub">{p.address}</div> : null}</div>
-            {p.medical_notes && <div className="cell-sub"><MedicineBoxOutlined /> {p.medical_notes}</div>}
-            <div className="alarm-calls">
-              {p.phone && <Button size="small" icon={<PhoneOutlined />} href={`tel:${p.phone}`}>{p.person_name.split(' ').pop()}: {p.phone}</Button>}
-              {p.contacts.map((c) => <Button key={c.phone} size="small" icon={<PhoneOutlined />} href={`tel:${c.phone}`}>{c.name}{c.relation ? ` (${c.relation})` : ''}: {c.phone}</Button>)}
-              <Button size="small" danger icon={<PhoneOutlined />} href={`tel:${p.emergency_number || '115'}`}>{t('Cấp cứu')} {p.emergency_number || '115'}</Button>
-            </div>
-          </div>
-        )}
         <div className="alarm-meta">
           <div><div className="l">{t('Xác nhận lúc')}</div><div className="v">{fmtTime(a.confirmed_at).slice(0, 8)}</div></div>
           <div><div className="l">{t('Thời gian trôi qua')}</div><div className="v">{fromNow(a.confirmed_at)}</div></div>

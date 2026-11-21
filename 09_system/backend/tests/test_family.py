@@ -54,26 +54,18 @@ def test_invite_register_and_scope(client, admin):
     assert client.get(f"/api/invites/check/{inv3['code']}").status_code == 410
 
 
-def test_profile_and_home_alert(client, admin):
+def test_home_alert(client, admin):
     cam = client.post("/api/cameras", headers=admin, json={"name": "Phòng ông", "source_url": "replay:c.pkl"}).json()
     inv = client.post("/api/invites", headers=admin, json={"camera_ids": [cam["id"]]}).json()
     client.post("/api/auth/register", json={"code": inv["code"], "full_name": "Cháu", "email": "chau@nha.vn", "password": "123456"})
     chau = login(client, "chau@nha.vn", "123456")
 
-    assert client.get(f"/api/cameras/{cam['id']}/profile", headers=chau).json()["person_name"] is None
-    body = {"person_name": "Ông Tư", "birth_year": 1945, "phone": "0281234567", "address": "12 Lê Lợi, Q1",
-            "medical_notes": "Huyết áp cao", "contacts": [{"name": "Bác Ba", "phone": "0909000111", "relation": "con trai"}]}
-    p = client.put(f"/api/cameras/{cam['id']}/profile", headers=chau, json=body).json()
-    assert p["person_name"] == "Ông Tư" and p["contacts"][0]["phone"] == "0909000111" and p["emergency_number"] == "115"
-    other = client.post("/api/cameras", headers=admin, json={"name": "Không liên quan", "source_url": "replay:d.pkl"}).json()
-    assert client.get(f"/api/cameras/{other['id']}/profile", headers=chau).status_code == 404
-
-    # cú ngã xác nhận → thẻ camera chuyển "fallen", có cảnh báo đang mở và hồ sơ
+    # cú ngã xác nhận → thẻ camera chuyển "fallen", có cảnh báo đang mở
     for kind in ("suspected", "confirmed"):
         client.post("/api/worker/alerts", headers=WORKER, json={"key": "fam-01", "camera_id": cam["id"], "kind": kind,
                                                                 "at": ts(-300), "onset_at": ts(-302), "probability": 0.9})
     card = next(c for c in client.get("/api/family/home", headers=chau).json()["cameras"] if c["id"] == cam["id"])
-    assert card["state"] == "fallen" and card["open_alert"]["status"] == "confirmed" and card["profile"]["person_name"] == "Ông Tư"
+    assert card["state"] == "fallen" and card["open_alert"]["status"] == "confirmed"
     assert card["falls_7d"] == 1 and card["last_fall_at"] is not None
 
     # chưa ai nhận xử lý quá 2 phút → báo lại đúng một lần

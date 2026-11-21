@@ -6,7 +6,7 @@
 - Mã mời: người lắp đặt / người nhà tạo mã cho camera; người được mời tự tạo tài khoản (viewer) hoặc thêm camera vào tài khoản.
 """
 import secrets
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -16,10 +16,10 @@ from sqlalchemy.orm import Session
 from ..core.config import get_settings
 from ..core.db import get_db, utcnow
 from ..core.security import create_access_token, hash_password
-from ..models import Alert, AlertStatus, AuditLog, Camera, CameraAssignment, CareProfile, Invite, Prediction, Role, User
+from ..models import Alert, AlertStatus, AuditLog, Camera, CameraAssignment, Invite, Prediction, Role, User
 from ..schemas import Token
 from ..services.realtime import hub
-from .deps import get_current_user, get_visible_camera, visible_camera_ids
+from .deps import get_current_user, visible_camera_ids
 from .users import user_out
 
 router = APIRouter(tags=["family"])
@@ -28,27 +28,6 @@ OPEN = (AlertStatus.SUSPECTED, AlertStatus.CONFIRMED, AlertStatus.ACKNOWLEDGED)
 
 
 # ------------------------------------------------------------------ schema
-class Contact(BaseModel):
-    name: str = Field(max_length=128)
-    phone: str = Field(max_length=32)
-    relation: str | None = Field(default=None, max_length=64)
-
-
-class ProfileIn(BaseModel):
-    person_name: str | None = Field(default=None, max_length=128)
-    birth_year: int | None = Field(default=None, ge=1900, le=2100)
-    phone: str | None = Field(default=None, max_length=32)
-    address: str | None = Field(default=None, max_length=512)
-    medical_notes: str | None = Field(default=None, max_length=4000)
-    contacts: list[Contact] = Field(default_factory=list, max_length=10)
-    emergency_number: str = Field(default="115", max_length=16)
-
-
-class ProfileOut(ProfileIn):
-    camera_id: int
-    updated_at: datetime | None = None
-
-
 class InviteIn(BaseModel):
     camera_ids: list[int] = Field(min_length=1, max_length=20)
     max_uses: int = Field(default=5, ge=1, le=50)
@@ -80,14 +59,6 @@ def fmt_code(code: str) -> str:
 def can_edit_camera(db: Session, user: User, cam: Camera) -> bool:
     ids = visible_camera_ids(db, user)
     return ids is None or cam.id in ids
-
-
-def profile_out(cam_id: int, p: CareProfile | None) -> ProfileOut:
-    if p is None:
-        return ProfileOut(camera_id=cam_id)
-    return ProfileOut(camera_id=cam_id, person_name=p.person_name, birth_year=p.birth_year, phone=p.phone, address=p.address,
-                      medical_notes=p.medical_notes, contacts=p.contacts or [], emergency_number=p.emergency_number or "115",
-                      updated_at=p.updated_at)
 
 
 def invite_out(db: Session, inv: Invite) -> dict:
@@ -143,7 +114,6 @@ def family_home(db: Session = Depends(get_db), user: User = Depends(get_current_
         n_week = db.scalar(select(func.count()).select_from(falls.where(Alert.onset_at >= week).subquery())) or 0
         members = db.scalars(select(User.full_name).join(CameraAssignment, CameraAssignment.user_id == User.id)
                              .where(CameraAssignment.camera_id == c.id, User.is_active.is_(True))).all()
-        p = db.scalars(select(CareProfile).where(CareProfile.camera_id == c.id)).first()
         if open_a is not None and open_a.status in (AlertStatus.CONFIRMED, AlertStatus.ACKNOWLEDGED):
             state = "fallen"
         elif c.status != "online":
@@ -161,33 +131,10 @@ def family_home(db: Session = Depends(get_db), user: User = Depends(get_current_
             "open_alert": {"id": open_a.id, "status": open_a.status, "onset_at": open_a.onset_at, "probability": open_a.probability,
                            "acknowledged_by": open_a.acknowledged_by.full_name if open_a.acknowledged_by else None} if open_a else None,
             "last_fall_at": last_fall.onset_at if last_fall else None, "falls_7d": n_week,
-            "members": list(members), "profile": profile_out(c.id, p).model_dump() if p else None,
+            "members": list(members),
         })
     return {"user": {"id": user.id, "full_name": user.full_name, "role": user.role},
             "open_alerts": sum(1 for x in out if x["open_alert"]), "cameras": out}
-
-
-# ------------------------------------------------------------------ hồ sơ người được chăm sóc
-@router.get("/api/cameras/{camera_id}/profile", response_model=ProfileOut)
-def get_profile(cam: Camera = Depends(get_visible_camera), db: Session = Depends(get_db)):
-    return profile_out(cam.id, db.scalars(select(CareProfile).where(CareProfile.camera_id == cam.id)).first())
-
-
-@router.put("/api/cameras/{camera_id}/profile", response_model=ProfileOut)
-def put_profile(body: ProfileIn, cam: Camera = Depends(get_visible_camera), db: Session = Depends(get_db),
-                user: User = Depends(get_current_user)):
-    p = db.scalars(select(CareProfile).where(CareProfile.camera_id == cam.id)).first()
-    if p is None:
-        p = CareProfile(camera_id=cam.id)
-        db.add(p)
-    data = body.model_dump()
-    data["contacts"] = [c for c in data["contacts"] if c.get("name") or c.get("phone")]
-    for k, v in data.items():
-        setattr(p, k, v)
-    db.add(AuditLog(user_id=user.id, action="camera.profile", target=f"camera:{cam.id}"))
-    db.commit()
-    db.refresh(p)
-    return profile_out(cam.id, p)
 
 
 # ------------------------------------------------------------------ mã mời

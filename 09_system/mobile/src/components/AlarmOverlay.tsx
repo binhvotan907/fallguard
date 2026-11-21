@@ -1,12 +1,10 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Easing, Image, Linking, Modal, ScrollView, StyleSheet, View } from 'react-native'
-import { useQuery } from '@tanstack/react-query'
+import { Animated, Easing, Image, Modal, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { authUrl, get, post } from '../lib/api'
+import { authUrl, post } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import type { CareProfile } from '../lib/types'
 import { fromNow, hhmm, where } from '../lib/format'
 import { useT } from '../lib/prefs'
 import { useRealtime } from '../lib/realtime'
@@ -20,8 +18,6 @@ export function AlarmOverlay() {
   const tr = useT()
   const a = alarms[0]
   const { user } = useAuth()
-  const { data: p } = useQuery({ queryKey: ['profile', a?.camera.id], enabled: !!a, queryFn: () => get<CareProfile>(`/api/cameras/${a!.camera.id}/profile`) })
-  const call = (n: string) => void Linking.openURL(`tel:${n.replace(/\s+/g, '')}`)
   const pulse = useRef(new Animated.Value(0)).current
   const [busy, setBusy] = useState(false)
 
@@ -65,25 +61,11 @@ export function AlarmOverlay() {
             <View style={[s.metaCell, s.metaMid]}><T style={s.metaL}>{tr('Thời gian')}</T><T style={s.metaV}>{fromNow(tr, a.confirmed_at)}</T></View>
             <View style={s.metaCell}><T style={s.metaL}>{tr('Độ tin cậy')}</T><T style={s.metaV}>{a.probability != null ? `${Math.round(a.probability * 100)}%` : '-'}</T></View>
           </View>
-          {p?.person_name ? (
-            <View style={s.person}>
-              <T style={s.personName}>{p.person_name}{p.birth_year ? ` - ${tr('{n} tuổi', { n: new Date().getFullYear() - p.birth_year })}` : ''}</T>
-              {p.address ? <T style={s.personSub}>{p.address}</T> : null}
-              {p.medical_notes ? <T style={s.personSub}>{p.medical_notes}</T> : null}
-            </View>
-          ) : null}
           {a.has_snapshot && <Image source={{ uri: authUrl(`/api/alerts/${a.id}/snapshot`) }} style={s.snap} resizeMode="contain" />}
           {alarms.length > 1 && <T style={s.more}>{tr('+{n} cảnh báo khác đang chờ', { n: alarms.length - 1 })}</T>}
         </View>
         <View style={{ gap: 10 }}>
           <Button title={user?.role === 'viewer' ? tr('Tôi đang đến') : tr('Nhận xử lý')} icon={user?.role === 'viewer' ? 'walk' : 'checkmark-circle'} onPress={() => void ack()} loading={busy} style={s.ackBtn} color="#be123c" />
-          {p && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {p.phone ? <Button title={`${tr('Gọi')} ${p.person_name?.split(' ').pop() ?? ''}`} icon="call" size="sm" onPress={() => call(p.phone!)} color="#fff" style={s.callBtn} /> : null}
-              {p.contacts.map((c) => <Button key={c.phone} title={`${tr('Gọi')} ${c.name}`} icon="call" size="sm" onPress={() => call(c.phone)} color="#fff" style={s.callBtn} />)}
-              <Button title={`${tr('Gọi')} ${p.emergency_number || '115'}`} icon="medkit" size="sm" onPress={() => call(p.emergency_number || '115')} color="#fff" style={s.callBtn} />
-            </ScrollView>
-          )}
           <Button title={tr('Xem chi tiết')} kind="ghost" onPress={() => { dismiss(a.id); router.push(`/alert/${a.id}`) }} color="#fff" style={{ borderColor: 'rgba(255,255,255,.4)', borderWidth: 1 }} />
         </View>
       </View>
@@ -106,8 +88,4 @@ const s = StyleSheet.create({
   snap: { width: '100%', aspectRatio: 1.5, borderRadius: 12, backgroundColor: '#0b0d12' },
   more: { fontFamily: FONT.semibold, color: '#fff' },
   ackBtn: { backgroundColor: '#fff', borderColor: '#fff' },
-  callBtn: { borderColor: 'rgba(255,255,255,.5)', borderWidth: 1, backgroundColor: 'rgba(0,0,0,.15)' },
-  person: { alignSelf: 'stretch', backgroundColor: 'rgba(0,0,0,.18)', borderRadius: 14, padding: 12, gap: 2 },
-  personName: { fontFamily: FONT.bold, fontSize: 16, color: '#fff' },
-  personSub: { fontFamily: FONT.regular, fontSize: 13, color: 'rgba(255,255,255,.85)' },
 })

@@ -150,7 +150,7 @@ export default function VideoTestsPage() {
         subtitle={t('Tải video té ngã và sinh hoạt bình thường lên để chạy đúng mô hình đang triển khai, xem từng sự kiện và đo độ chính xác.')}
         extra={can('admin') && <Button type="primary" icon={<CloudUploadOutlined />} onClick={() => setOpen(true)}>{t('Tải video lên')}</Button>} />
 
-      <div className="kpi-grid" style={{ marginBottom: 16 }}>
+      <div className="kpi-grid kpi-4" style={{ marginBottom: 16 }}>
         <StatCard icon={<VideoCameraOutlined />} label={t('Video đã xử lý')} value={s?.done} tone="brand"
           foot={s && s.queued ? t('{n} video đang chờ / xử lý', { n: s.queued }) : t('{n} video tất cả', { n: s?.total ?? 0 })} />
         <StatCard icon={<CheckCircleFilled />} label={t('Phát hiện té ngã')} value={s ? pct(s.falls_detected, s.falls_total) : undefined} tone="ok"
@@ -168,7 +168,7 @@ export default function VideoTestsPage() {
           ]} />
           <Typography.Text type="secondary" style={{ fontSize: 12.5 }}><FieldTimeOutlined /> {t('Đánh giá: có cảnh báo xác nhận, hoặc video hết khi đang chờ xác nhận = phát hiện')}</Typography.Text>
         </div>
-        <Table rowKey="id" columns={columns} dataSource={rows} loading={list.isLoading} pagination={{ pageSize: 20, hideOnSinglePage: true }} tableLayout="fixed"
+        <Table rowKey="id" columns={columns} dataSource={rows} loading={list.isLoading} pagination={{ pageSize: 20, hideOnSinglePage: true }} tableLayout="fixed" scroll={{ x: 820 }}
           onRow={(v) => ({ onDoubleClick: () => nav(`/video-tests/${v.id}`) })}
           locale={{ emptyText: <Empty image={<ExperimentOutlined style={{ fontSize: 40, color: 'var(--faint)' }} />}
             description={can('admin') ? t('Chưa có video. Bấm "Tải video lên" để bắt đầu.') : t('Chưa có video kiểm thử')} /> }} />

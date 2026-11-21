@@ -1,6 +1,6 @@
 import {
   AlertFilled, CheckCircleFilled, ClockCircleOutlined, DisconnectOutlined, ExpandOutlined, EyeInvisibleOutlined, HeartOutlined,
-  HistoryOutlined, IdcardOutlined, KeyOutlined, LoadingOutlined, PhoneOutlined, PlusOutlined, TeamOutlined, UserAddOutlined, UserOutlined,
+  HistoryOutlined, KeyOutlined, LoadingOutlined, PlusOutlined, TeamOutlined, UserAddOutlined, UserOutlined,
 } from '@ant-design/icons'
 import { App, Button, Card, Col, Empty, Input, Modal, Row, Skeleton, Space, Tag, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
@@ -9,7 +9,6 @@ import { api, errorMessage } from '../api/client'
 import { useAction, useCameras, useFamilyHome } from '../api/hooks'
 import type { Camera, FamilyCamera, FamilyState } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { CareProfileModal } from '../components/CareProfileModal'
 import { InviteModal } from '../components/InviteModal'
 import { LiveView } from '../components/LiveView'
 import { PageHeader } from '../components/common'
@@ -25,7 +24,6 @@ const STATE: Record<FamilyState, { label: string; color: string; icon: React.Rea
   offline: { label: 'Mất kết nối', color: 'default', icon: <DisconnectOutlined /> },
 }
 
-const age = (y: number | null | undefined) => (y ? new Date().getFullYear() - y : null)
 
 function RedeemBox({ compact }: { compact?: boolean }) {
   const [code, setCode] = useState('')
@@ -45,15 +43,14 @@ function RedeemBox({ compact }: { compact?: boolean }) {
   )
 }
 
-function FamilyCard({ c, cam, onProfile, onInvite, onLive }: {
-  c: FamilyCamera; cam?: Camera; onProfile: () => void; onInvite: () => void; onLive: () => void
+function FamilyCard({ c, cam, onInvite, onLive }: {
+  c: FamilyCamera; cam?: Camera; onInvite: () => void; onLive: () => void
 }) {
   const nav = useNavigate()
   const ack = useAction((id: number) => api.post(`/api/alerts/${id}/acknowledge`), {
     success: t('Đã báo mọi người: bạn đang đến hỗ trợ'), invalidate: [['family'], ['alerts']],
   })
   const st = STATE[c.state]
-  const p = c.profile
   const a = c.open_alert
   return (
     <div className={`family-card ${c.state === 'fallen' ? 'alerting' : ''}`}>
@@ -93,18 +90,6 @@ function FamilyCard({ c, cam, onProfile, onInvite, onLive }: {
           </div>
         )}
 
-        <div className="family-person" onClick={onProfile} role="button">
-          <div className="family-avatar">{p?.person_name ? p.person_name.split(' ').pop()?.[0]?.toUpperCase() : <IdcardOutlined />}</div>
-          {p?.person_name ? (
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600 }}>{p.person_name}{age(p.birth_year) ? <span className="cell-sub"> - {t('{n} tuổi', { n: age(p.birth_year)! })}</span> : null}</div>
-              <div className="cell-sub cell-ellipsis">{p.phone ? <><PhoneOutlined /> {p.phone}</> : null}{p.address ? ` - ${p.address}` : ''}</div>
-            </div>
-          ) : (
-            <div className="cell-sub">{t('Thêm hồ sơ người được chăm sóc (tên, điện thoại, địa chỉ) để hiện trên màn hình báo động')}</div>
-          )}
-        </div>
-
         <div className="family-facts">
           <span><ClockCircleOutlined /> {t('Lần ngã gần nhất')}: <b>{c.last_fall_at ? fromNow(c.last_fall_at) : t('chưa có')}</b></span>
           <span><HistoryOutlined /> {t('7 ngày qua')}: <b>{t('{n} lần', { n: c.falls_7d })}</b></span>
@@ -114,7 +99,6 @@ function FamilyCard({ c, cam, onProfile, onInvite, onLive }: {
         <div className="family-actions">
           <Button icon={<ExpandOutlined />} onClick={onLive}>{t('Xem trực tiếp')}</Button>
           <Button icon={<HistoryOutlined />} onClick={() => nav(`/alerts?camera=${c.id}`)}>{t('Lịch sử')}</Button>
-          <Button icon={<IdcardOutlined />} onClick={onProfile}>{t('Hồ sơ')}</Button>
           <Button icon={<UserAddOutlined />} onClick={onInvite}>{t('Mời người nhà')}</Button>
         </div>
       </div>
@@ -127,13 +111,12 @@ export default function FamilyHomePage() {
   const { user } = useAuth()
   const { data, isLoading, error } = useFamilyHome()
   const { data: cams = [] } = useCameras()
-  const [profileOf, setProfileOf] = useState<FamilyCamera | null>(null)
   const [inviteFor, setInviteFor] = useState<FamilyCamera[] | null>(null)
   const [liveOf, setLiveOf] = useState<FamilyCamera | null>(null)
   const byId = new Map(cams.map((c) => [c.id, c]))
   const list = data?.cameras ?? []
   const falling = list.filter((c) => c.state === 'fallen')
-  const first = (user?.full_name ?? '').split(' ').pop()
+  const first = user?.full_name   // cả họ tên: lấy chữ cuối thì "Quản trị viên" thành "viên"
 
   return (
     <>
@@ -170,7 +153,7 @@ export default function FamilyHomePage() {
           <Row gutter={[16, 16]}>
             {list.map((c) => (
               <Col key={c.id} xs={24} lg={12} xxl={8}>
-                <FamilyCard c={c} cam={byId.get(c.id)} onProfile={() => setProfileOf(c)} onInvite={() => setInviteFor([c])} onLive={() => setLiveOf(c)} />
+                <FamilyCard c={c} cam={byId.get(c.id)} onInvite={() => setInviteFor([c])} onLive={() => setLiveOf(c)} />
               </Col>
             ))}
           </Row>
@@ -184,7 +167,6 @@ export default function FamilyHomePage() {
         </Card>
       )}
 
-      <CareProfileModal cameraId={profileOf?.id ?? null} cameraName={profileOf?.name} onClose={() => setProfileOf(null)} />
       <InviteModal cameras={inviteFor} onClose={() => setInviteFor(null)} />
       <Modal open={!!liveOf} onCancel={() => setLiveOf(null)} footer={null} width={960} title={liveOf?.name} destroyOnHidden>
         {liveOf && byId.get(liveOf.id) && <LiveView cam={byId.get(liveOf.id)!} />}

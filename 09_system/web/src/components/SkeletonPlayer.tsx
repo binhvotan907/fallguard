@@ -1,5 +1,5 @@
 import { CaretRightOutlined, PauseOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Button, Empty, Slider, Space, Spin, Typography } from 'antd'
+import { Button, Empty, Slider, Spin, Typography } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
@@ -89,16 +89,17 @@ export function SkeletonPlayer({ alertId, height = 360 }: { alertId: number; hei
   return (
     <div>
       <canvas ref={canvas} style={{ width: '100%', borderRadius: 8, display: 'block' }} />
-      <Space style={{ width: '100%', marginTop: 8 }} align="center">
+      {/* hàng điều khiển xuống dòng được: màn hình hẹp thì chú thích nằm dưới thanh trượt thay vì bị ép thành chữ dọc */}
+      <div className="player-bar">
         <Button size="small" icon={playing ? <PauseOutlined /> : <CaretRightOutlined />}
           onClick={() => { if (i >= frames.length - 1) setI(0); setPlaying(!playing) }} />
         <Button size="small" icon={<ReloadOutlined />} onClick={() => { setI(0); setPlaying(true) }} />
-        <Slider style={{ width: 260, margin: '0 8px' }} min={0} max={frames.length - 1} value={i} tooltip={{ formatter: (v) => `${(frames[v ?? 0].t - clip.onset_t).toFixed(1)} s` }}
+        <Slider className="player-slider" min={0} max={frames.length - 1} value={i} tooltip={{ formatter: (v) => `${(frames[v ?? 0].t - clip.onset_t).toFixed(1)} s` }}
           onChange={(v) => { setPlaying(false); setI(v) }} />
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
           {t('Mốc 0 = lúc nghi ngã - xác nhận sau {s} s', { s: (clip.confirm_t - clip.onset_t).toFixed(1) })}
         </Typography.Text>
-      </Space>
+      </div>
     </div>
   )
 }

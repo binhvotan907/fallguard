@@ -94,17 +94,6 @@ export interface VideoSummary {
 }
 
 // ---------- người nhà / người chăm sóc
-export interface CareContact { name: string; phone: string; relation?: string | null }
-export interface CareProfile {
-  camera_id: number
-  person_name: string | null
-  birth_year: number | null
-  phone: string | null
-  address: string | null
-  medical_notes: string | null
-  contacts: CareContact[]
-  emergency_number: string
-}
 export type FamilyState = 'normal' | 'empty' | 'idle' | 'suspected' | 'fallen' | 'offline'
 export interface FamilyCamera {
   id: number
@@ -119,7 +108,6 @@ export interface FamilyCamera {
   last_fall_at: string | null
   falls_7d: number
   members: string[]
-  profile: CareProfile | null
 }
 export interface FamilyHome { user: { id: number; full_name: string; role: string }; open_alerts: number; cameras: FamilyCamera[] }
 export interface Invite {

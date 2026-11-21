@@ -266,22 +266,6 @@ class VideoTest(Base):
     created_by: Mapped[User | None] = relationship()
 
 
-class CareProfile(Base):
-    """Hồ sơ người được chăm sóc ở một camera: hiện trên màn hình báo động để người nhà gọi / đến ngay."""
-    __tablename__ = "care_profiles"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    camera_id: Mapped[int] = mapped_column(ForeignKey("cameras.id", ondelete="CASCADE"), unique=True)
-    person_name: Mapped[str | None] = mapped_column(String(128))
-    birth_year: Mapped[int | None] = mapped_column(Integer)
-    phone: Mapped[str | None] = mapped_column(String(32))
-    address: Mapped[str | None] = mapped_column(String(512))
-    medical_notes: Mapped[str | None] = mapped_column(Text)            # bệnh nền, thuốc, dị ứng...
-    contacts: Mapped[list] = mapped_column(JSON, default=list)         # [{"name", "phone", "relation"}]
-    emergency_number: Mapped[str] = mapped_column(String(16), default="115")
-    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
-
-
 class Invite(Base):
     """Mã mời người nhà: tạo tài khoản (vai trò viewer) và được gán sẵn camera, hoặc thêm camera vào tài khoản đã có."""
     __tablename__ = "invites"

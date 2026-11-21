@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { App } from 'antd'
 import { api, errorMessage } from './client'
-import type { AlertDetail, Camera, CareProfile, DailyCount, FamilyHome, MlflowStatus, ModelVersion, OpsList, Overview, Page, User, Alert, AuditEntry } from './types'
+import type { AlertDetail, Camera, DailyCount, FamilyHome, MlflowStatus, ModelVersion, OpsList, Overview, Page, User, Alert, AuditEntry } from './types'
 
 export const useOverview = () =>
   useQuery({ queryKey: ['overview'], queryFn: async () => (await api.get<Overview>('/api/stats/overview')).data, refetchInterval: 30000 })
@@ -42,9 +42,6 @@ export const useAlert = (id: number) =>
 export const useFamilyHome = () =>
   useQuery({ queryKey: ['family'], queryFn: async () => (await api.get<FamilyHome>('/api/family/home')).data, refetchInterval: 10000 })
 
-export const useCareProfile = (cameraId: number | null | undefined) =>
-  useQuery({ queryKey: ['profile', cameraId], enabled: cameraId != null,
-    queryFn: async () => (await api.get<CareProfile>(`/api/cameras/${cameraId}/profile`)).data })
 
 export const useMlflow = () =>
   useQuery({ queryKey: ['mlflow'], queryFn: async () => (await api.get<MlflowStatus>('/api/mlflow/status')).data, refetchInterval: 20000 })

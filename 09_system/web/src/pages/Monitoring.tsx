@@ -123,7 +123,7 @@ export default function MonitoringPage() {
         </Col>
         <Col xs={24} xl={12}>
           <Card title={t('Chất lượng theo phiên bản mô hình')} extra={<span className="page-sub" style={{ margin: 0, fontSize: 12.5 }}>{t('phản hồi người dùng - 30 ngày')}</span>}>
-            <Table size="small" rowKey="model_version" pagination={false} dataSource={quality.data?.by_model_version} tableLayout="fixed"
+            <Table size="small" rowKey="model_version" pagination={false} dataSource={quality.data?.by_model_version} tableLayout="fixed" scroll={{ x: 560 }}
               columns={[
                 { title: t('Phiên bản'), dataIndex: 'model_version', ellipsis: true, render: (v) => <span className="mono">{v}</span> },
                 { title: t('Nghi ngã'), dataIndex: 'suspected', width: 76, align: 'right' },

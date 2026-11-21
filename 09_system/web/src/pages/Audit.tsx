@@ -17,7 +17,7 @@ export default function AuditPage() {
         extra={<Select allowClear placeholder={t('Lọc theo nhóm')} style={{ width: 200 }} value={action} onChange={(v) => { setAction(v); setPage(1) }}
           options={[{ value: 'auth.', label: t('Đăng nhập / mật khẩu') }, { value: 'camera.', label: t('Camera') }, { value: 'user.', label: t('Người dùng') }, { value: 'model.', label: t('Mô hình') }, { value: 'alert.', label: t('Cảnh báo') }]} />} />
       <Card>
-        <Table<AuditEntry> rowKey="id" dataSource={data?.items} loading={isFetching && !data} size="small" tableLayout="fixed"
+        <Table<AuditEntry> rowKey="id" dataSource={data?.items} loading={isFetching && !data} size="small" tableLayout="fixed" scroll={{ x: 680 }}
           pagination={{ current: page, pageSize: 30, total: data?.total, onChange: setPage, showSizeChanger: false }}
           columns={[
             { title: t('Thời gian'), dataIndex: 'at', width: 150, render: (v: string) => (

@@ -1,4 +1,4 @@
-import { DeleteOutlined, EditOutlined, IdcardOutlined, PlusOutlined, UserAddOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, PlusOutlined, UserAddOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Col, Form, Input, InputNumber, Modal, Popconfirm, Radio, Row, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
@@ -7,7 +7,6 @@ import { useAction, useCameras } from '../api/hooks'
 import type { Camera } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { CameraStatus, PageHeader } from '../components/common'
-import { CareProfileModal } from '../components/CareProfileModal'
 import { InviteModal } from '../components/InviteModal'
 import { fromNow } from '../utils/format'
 import { t, tMsg } from '../i18n'
@@ -22,7 +21,6 @@ export default function CamerasPage() {
   const admin = can('admin')
   const { data: cams = [], isLoading } = useCameras()
   const [editing, setEditing] = useState<Camera | 'new' | null>(null)
-  const [profileOf, setProfileOf] = useState<Camera | null>(null)
   const [inviteFor, setInviteFor] = useState<Camera | null>(null)
   const [form] = Form.useForm<FormValues>()
   const inv = { invalidate: [['cameras'], ['overview']] }
@@ -43,20 +41,8 @@ export default function CamerasPage() {
       : { ...c, source_url: c.source_url ?? '' })
   }
 
-  const columns: ColumnsType<Camera> = [
-    { title: t('Camera|cột'), key: 'name', render: (_, c) => <Space direction="vertical" size={0}><b>{c.name}</b><Typography.Text type="secondary" style={{ fontSize: 12 }}>{c.location ?? '-'}</Typography.Text></Space> },
-    { title: t('Trạng thái'), key: 'st', render: (_, c) => <Space direction="vertical" size={0}><CameraStatus cam={c} />{c.status_message && c.status !== 'online' && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{tMsg(c.status_message)}</Typography.Text>}<Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('Heartbeat {v}', { v: fromNow(c.last_heartbeat_at) })}</Typography.Text></Space> },
-    { title: t('Cấu hình'), key: 'cfg', responsive: ['md'], render: (_, c) => (
-      <Space wrap size={4}>
-        <Tag>{c.threshold ? t('Ngưỡng {v}', { v: c.threshold }) : t('Ngưỡng của mô hình')}</Tag>
-        <Tag>{c.confirm_seconds > 0 ? t('Xác nhận {s} s - quy tắc {r}', { s: c.confirm_seconds, r: c.confirm_rule.toUpperCase() }) : t('Báo ngay')}</Tag>
-        {c.privacy_mode && <Tag color="purple">{t('Riêng tư')}</Tag>}
-      </Space>) },
-    { title: t('Mô hình'), dataIndex: 'model_version', responsive: ['xl'], ellipsis: true, render: (v) => <span className="mono">{v ?? '-'}</span> },
-    {
-      title: '', key: 'act', width: 220, render: (_: unknown, c: Camera) => (
+  const actions = (c: Camera) => (
         <Space>
-          <Tooltip title={t('Hồ sơ người được chăm sóc')}><Button size="small" icon={<IdcardOutlined />} onClick={() => setProfileOf(c)} /></Tooltip>
           <Tooltip title={t('Mời người nhà theo dõi')}><Button size="small" icon={<UserAddOutlined />} onClick={() => setInviteFor(c)} /></Tooltip>
           {c.can_manage ? <>
             <Tooltip title={c.enabled ? t('Tắt camera') : t('Bật camera')}><Switch size="small" checked={c.enabled} onChange={() => toggle.mutate(c)} /></Tooltip>
@@ -65,7 +51,30 @@ export default function CamerasPage() {
               <Button size="small" danger icon={<DeleteOutlined />} />
             </Popconfirm>
           </> : <Tag>{t('Được chia sẻ')}</Tag>}
-        </Space>) },
+        </Space>
+  )
+  const status = (c: Camera) => (
+    <Space direction="vertical" size={0}><CameraStatus cam={c} />{c.status_message && c.status !== 'online' && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{tMsg(c.status_message)}</Typography.Text>}<Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('Heartbeat {v}', { v: fromNow(c.last_heartbeat_at) })}</Typography.Text></Space>
+  )
+
+  const columns: ColumnsType<Camera> = [
+    // điện thoại (< 576 px): một cột gộp tên, trạng thái, nút thao tác; các cột còn lại chỉ hiện từ màn hình sm trở lên
+    { title: t('Camera|cột'), key: 'm', responsive: ['xs'], render: (_, c) => (
+      <div className="m-cell">
+        <div><b>{c.name}</b><div className="cell-sub">{c.location ?? '-'}</div></div>
+        {status(c)}
+        {actions(c)}
+      </div>) },
+    { title: t('Camera|cột'), key: 'name', responsive: ['sm'], render: (_, c) => <Space direction="vertical" size={0}><b>{c.name}</b><Typography.Text type="secondary" style={{ fontSize: 12 }}>{c.location ?? '-'}</Typography.Text></Space> },
+    { title: t('Trạng thái'), key: 'st', responsive: ['sm'], render: (_, c) => status(c) },
+    { title: t('Cấu hình'), key: 'cfg', responsive: ['md'], render: (_, c) => (
+      <Space wrap size={4}>
+        <Tag>{c.threshold ? t('Ngưỡng {v}', { v: c.threshold }) : t('Ngưỡng của mô hình')}</Tag>
+        <Tag>{c.confirm_seconds > 0 ? t('Xác nhận {s} s - quy tắc {r}', { s: c.confirm_seconds, r: c.confirm_rule.toUpperCase() }) : t('Báo ngay')}</Tag>
+        {c.privacy_mode && <Tag color="purple">{t('Riêng tư')}</Tag>}
+      </Space>) },
+    { title: t('Mô hình'), dataIndex: 'model_version', responsive: ['xl'], ellipsis: true, render: (v) => <span className="mono">{v ?? '-'}</span> },
+    { title: '', key: 'act', width: 220, responsive: ['sm'], render: (_: unknown, c: Camera) => actions(c) },
   ]
 
   return (
@@ -79,7 +88,6 @@ export default function CamerasPage() {
           description={t('Bấm "Thêm camera" và nhập địa chỉ RTSP của camera IP trong nhà (xem trong ứng dụng của hãng camera), hoặc nhập mã mời người nhà gửi ở Trang chủ.')} />
       )}
       <Card><Table rowKey="id" columns={columns} dataSource={cams} loading={isLoading} pagination={false} tableLayout="fixed" /></Card>
-      <CareProfileModal cameraId={profileOf?.id ?? null} cameraName={profileOf?.name} onClose={() => setProfileOf(null)} />
       <InviteModal cameras={inviteFor ? [inviteFor] : null} onClose={() => setInviteFor(null)} />
 
       <Modal open={!!editing} title={editing === 'new' ? t('Thêm camera') : t('Sửa camera')} width={720} okText={t('Lưu')} cancelText={t('Hủy')}

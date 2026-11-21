@@ -107,7 +107,7 @@ export function DriftCard({ cameraId }: { cameraId?: number }) {
           ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('Chưa đủ mẫu theo từng khoảng thời gian')} />}
         </Col>
         <Col span={24}>
-          <Table size="small" rowKey="name" pagination={{ pageSize: 8, size: 'small' }} dataSource={data.features} tableLayout="fixed"
+          <Table size="small" rowKey="name" pagination={{ pageSize: 8, size: 'small' }} dataSource={data.features} tableLayout="fixed" scroll={{ x: 480 }}
             columns={[
               { title: t('Đặc trưng'), dataIndex: 'name', ellipsis: true, render: (v) => <span className="mono">{v}</span> },
               { title: 'PSI', dataIndex: 'psi', width: 90, align: 'right', sorter: (a: DriftFeature, b: DriftFeature) => (a.psi ?? 0) - (b.psi ?? 0),

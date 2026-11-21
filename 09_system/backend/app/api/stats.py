@@ -34,7 +34,8 @@ def overview(db: Session = Depends(get_db), user: User = Depends(get_current_use
     today = now.astimezone(VN).replace(hour=0, minute=0, second=0, microsecond=0)
     week = _alerts(db, user, now - timedelta(days=7))
     real = [a for a in week if a.status != AlertStatus.CANCELLED]
-    acks = [(a.acknowledged_at - a.confirmed_at).total_seconds() for a in real if a.acknowledged_at and a.confirmed_at]
+    # bỏ giá trị âm: camera phát lại (replay) chạy nhanh hơn thời gian thật nên mốc xác nhận có thể đi trước lúc người dùng bấm nhận
+    acks = [d for d in ((a.acknowledged_at - a.confirmed_at).total_seconds() for a in real if a.acknowledged_at and a.confirmed_at) if d >= 0]
     return OverviewStats(
         cameras_total=len(cams), cameras_online=sum(c.status == "online" for c in cams if c.enabled),
         open_alerts=sum(1 for a in _alerts(db, user, now - timedelta(days=30))
@@ -159,7 +160,7 @@ def quality(days: int = Query(30, ge=1, le=365), db: Session = Depends(get_db)):
                 r[a.verdict] += 1
             else:
                 r["unreviewed"] += 1
-            if a.acknowledged_at:
+            if a.acknowledged_at and a.acknowledged_at >= a.confirmed_at:   # bỏ giá trị âm của camera phát lại (replay)
                 r["ack_seconds"].append((a.acknowledged_at - a.confirmed_at).total_seconds())
     res = []
     for mv, r in out.items():
