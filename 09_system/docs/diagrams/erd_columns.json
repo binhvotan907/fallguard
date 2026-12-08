@@ -1,0 +1,1445 @@
+{
+ "alert_events": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "alert_id",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": "alerts.id",
+   "unique": false,
+   "index": true
+  },
+  {
+   "name": "at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "kind",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "user_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "users.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "message",
+   "type": "text",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "alerts": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "key",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": true,
+   "index": false
+  },
+  {
+   "name": "camera_id",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": "cameras.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "track_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "status",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "probability",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "model_version",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "onset_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "confirmed_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "cancelled_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "acknowledged_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "acknowledged_by_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "users.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "resolved_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "resolved_by_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "users.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "resolution",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "verdict",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "verdict_by_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "users.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "verdict_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "snapshot_path",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "clip_path",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "audit_logs": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": true
+  },
+  {
+   "name": "user_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "users.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "action",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "target",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "detail",
+   "type": "json",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "camera_assignments": [
+  {
+   "name": "user_id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": "users.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "camera_id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": "cameras.id",
+   "unique": false,
+   "index": false
+  }
+ ],
+ "camera_metrics": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "camera_id",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": "cameras.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "ts",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "fps",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "pose_ms",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "model_ms",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "n_people",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "kp_conf",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "cameras": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "name",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "location",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "source_url",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "enabled",
+   "type": "bool",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "privacy_mode",
+   "type": "bool",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "threshold",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "confirm_seconds",
+   "type": "float",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "confirm_rule",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "note",
+   "type": "text",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "status",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "status_message",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "last_heartbeat_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "fps",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "model_version",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_by_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "users.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "updated_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "feature_samples": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "camera_id",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": "cameras.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "ts",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "model_version",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "values",
+   "type": "json",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "invites": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "code",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": true,
+   "index": true
+  },
+  {
+   "name": "camera_ids",
+   "type": "json",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "note",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "max_uses",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "uses",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "revoked",
+   "type": "bool",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "expires_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_by_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "users.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "model_versions": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "name",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "version",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "experiment",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "algorithm",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "package_path",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "stage",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "threshold",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "metrics",
+   "type": "json",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "params",
+   "type": "json",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "description",
+   "type": "text",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "mlflow_run_id",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "promoted_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "ops_events": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": true
+  },
+  {
+   "name": "key",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": true
+  },
+  {
+   "name": "kind",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "severity",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "title",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "message",
+   "type": "text",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "camera_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "cameras.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "data",
+   "type": "json",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "resolved_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "resolved_note",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "predictions": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "camera_id",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": "cameras.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "ts",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "n_people",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "max_prob",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "mean_prob",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "label",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "state",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "latency_ms",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "model_version",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "push_tokens": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "user_id",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": "users.id",
+   "unique": false,
+   "index": true
+  },
+  {
+   "name": "token",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": true,
+   "index": false
+  },
+  {
+   "name": "platform",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "device_name",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "retrain_jobs": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "status",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_by_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "users.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "started_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "finished_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "base_version_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "model_versions.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "candidate_version_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "model_versions.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "n_feedback",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "external_ref",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "report",
+   "type": "json",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "log",
+   "type": "text",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "users": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "email",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": true,
+   "index": true
+  },
+  {
+   "name": "full_name",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "phone",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "hashed_password",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "role",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "is_active",
+   "type": "bool",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "notify_push",
+   "type": "bool",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "notify_suspected",
+   "type": "bool",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "last_login_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ],
+ "video_tests": [
+  {
+   "name": "id",
+   "type": "int",
+   "pk": true,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "name",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "note",
+   "type": "text",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "label",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "status",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": true
+  },
+  {
+   "name": "progress",
+   "type": "float",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "file_path",
+   "type": "string",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "dets_path",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "size_bytes",
+   "type": "int",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "duration_s",
+   "type": "float",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "settings",
+   "type": "json",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "result",
+   "type": "json",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "model_version",
+   "type": "string",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "error",
+   "type": "text",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_by_id",
+   "type": "int",
+   "pk": false,
+   "nullable": true,
+   "fk": "users.id",
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "created_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": false,
+   "fk": null,
+   "unique": false,
+   "index": true
+  },
+  {
+   "name": "started_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  },
+  {
+   "name": "finished_at",
+   "type": "datetime",
+   "pk": false,
+   "nullable": true,
+   "fk": null,
+   "unique": false,
+   "index": false
+  }
+ ]
+}

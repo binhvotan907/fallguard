@@ -1,13 +1,13 @@
 # %% [markdown]
-# # 04 — Huấn luyện mô hình: khung thực nghiệm grouped 5-fold CV (gộp Notebook 11 → 37)
+# # 04 - Huấn luyện mô hình: khung thực nghiệm grouped 5-fold CV (gộp Notebook 11 → 37)
 #
 # Notebook này gộp **mọi phiên bản của khung thực nghiệm** (Notebook 11, 15, 19, 19b, 20, 20b, 21, 22, 23a, 23b, 26, 31, 31b,
 # 37) thành một file. Code lõi (feature causal, window Event20, evaluator event-level, tune ngưỡng/hậu xử lý trên VAL,
-# GRU/LSTM/1D-CNN/TCN/RF/XGBoost, train final, kiểm tra tương đương với `fallcore.py`) là bản mới nhất (NB37) — mọi tham số
+# GRU/LSTM/1D-CNN/TCN/RF/XGBoost, train final, kiểm tra tương đương với `fallcore.py`) là bản mới nhất (NB37) - mọi tham số
 # thêm vào về sau đều có giá trị mặc định trùng hành vi cũ, nên **mỗi cấu hình cũ cho đúng kết quả cũ** khi chạy cùng dữ
 # liệu (`DATA_ENV`) và cùng thiết bị. Chọn phần cần chạy bằng `STAGE` ở mục 0.
 #
-# **Mặc định (`STAGE = "mac_dinh"`, `REUSE_OLD_RESULTS = True`, bật GPU T4 để XGBoost trùng bit với bản gốc NB21–37):**
+# **Mặc định (`STAGE = "mac_dinh"`, `REUSE_OLD_RESULTS = True`, bật GPU T4 để XGBoost trùng bit với bản gốc NB21-37):**
 # các vòng GRU/LSTM/1D-CNN cũ không train lại
 # mà đọc kết quả đã lưu (mục 17); chạy lại thật các cấu hình cây (RF, XGBoost: so sánh mô hình, đặc trưng mở rộng, vận tốc)
 # và train các gói final XGB/RF. Nhóm UP-Fall + trọng số động tác dễ nhầm cần dữ liệu khác → chạy phiên riêng
@@ -17,13 +17,13 @@
 #
 # | Notebook cũ (Kaggle) | Nội dung | Stage | Khóa cấu hình (mục 2) | Final |
 # |---|---|---|---|---|
-# | 11 `mcfd-experiment-runner-v3` (v1/v2/v3) | vòng 1 E0–E5b, vòng 2 R0–R5, vòng 3 S0–S4 (chỉ MCFD) | `vong1_3` | `E*`, `R*s{42,7}`, `S*s*` | `S2s7` |
-# | 15 `mcfd-multidataset-training` | T0–T4: + Le2i, augmentation FPS thấp / hình học / pose 640 | `da_bo_du_lieu` | `T0s7`…`T4s7`, `T3s42`, `T4s42` | `T3s7` (gói T3_gru) |
+# | 11 `mcfd-experiment-runner-v3` (v1/v2/v3) | vòng 1 E0-E5b, vòng 2 R0-R5, vòng 3 S0-S4 (chỉ MCFD) | `vong1_3` | `E*`, `R*s{42,7}`, `S*s*` | `S2s7` |
+# | 15 `mcfd-multidataset-training` | T0-T4: + Le2i, augmentation FPS thấp / hình học / pose 640 | `da_bo_du_lieu` | `T0s7`…`T4s7`, `T3s42`, `T4s42` | `T3s7` (gói T3_gru) |
 # | 19 / 19b `upfall-multidataset-training`, `upfall-baseline-u0` | U1 / U0: T3 + UP-Fall 4 người | `upfall4` | `U1s7`, `U0s7` | `U1s7` |
 # | 20 / 20b `upfall7-training`, `upfall7-baseline` | U2 / U0b: T3 + UP-Fall 7 người | `upfall7` | `U2s7`, `U0bs7` | `U2s7` |
-# | 21 `model-comparison-t3data` | LSTM, RF, XGBoost trên dữ liệu T3 | `so_sanh_mo_hinh` | `Ls7`, `Ls42`, `RFs7`, `XGBs7` | — |
+# | 21 `model-comparison-t3data` | LSTM, RF, XGBoost trên dữ liệu T3 | `so_sanh_mo_hinh` | `Ls7`, `Ls42`, `RFs7`, `XGBs7` | - |
 # | 22 `xgb-final-t3data` | XGB seed 42 + final XGB 37 feature | `so_sanh_mo_hinh` / `final` | `XGBs42` | `XGBs7` |
-# | 23a / 23b `lstm-final-t3data`, `rf-final-t3data` | final LSTM / RF | `so_sanh_mo_hinh` / `final` | — | `Ls7`, `RFs7` |
+# | 23a / 23b `lstm-final-t3data`, `rf-final-t3data` | final LSTM / RF | `so_sanh_mo_hinh` / `final` | - | `Ls7`, `RFs7` |
 # | 26 `xgb-ext-features` | XGB + đặc trưng mở rộng: XGB / XA / XH / XJ / XF × 2 seed; tương đương stream/batch | `dac_trung_mo_rong` | `XGBs*`, `XAs*`, `XHs*`, `XJs*`, `XFs*` | AUTO → `XFs7` (gói XGB 43 feature, đang triển khai) |
 # | 31 / 31b `xgb-upfall-hardneg[-s42]` | XGB 43 feature + UP-Fall 2 camera ± trọng số động tác dễ nhầm | `upfall_hardneg` | `B0s7`, `BHs7`, `Us*`, `UHs*` | `Us7` (XGB_U), `UHs7` (XGB_UH) |
 # | 37 `xgb-vel-smoothing` | vận tốc qua k tick (k = 1, 3, 5); tương đương stream/batch; test ngoài bằng code demo | `van_toc` | `XL1s*`, `XL3s*`, `XL5s*` | `FINAL_EXTRA` (AUTO) |
@@ -46,7 +46,7 @@
 # | URFD camera 0 (67 video, camera ngang tầm người) | **Chỉ để test ngoài**: đánh giá bằng model của cả 5 fold |
 # | UP-Fall (tùy `DATA_ENV`) | fold theo người; luôn có trong VAL/TEST của mọi cấu hình cùng stage |
 #
-# Augmentation ở mức keypoint (bản sao chỉ dùng để train): FPS thấp (giữ 1/2–1/4 frame rồi nội suy về 30 Hz), hình học
+# Augmentation ở mức keypoint (bản sao chỉ dùng để train): FPS thấp (giữ 1/2-1/4 frame rồi nội suy về 30 Hz), hình học
 # (xoay ±12°, co giãn, ép chiều dọc, dịch khung), Le2i pose 640. Đánh giá thêm (không dùng để chọn cấu hình): OOF tách
 # riêng từng bộ, OOF ở 8 FPS giả lập, URFD 1280/640. Chọn cấu hình theo metric VAL.
 
@@ -57,11 +57,11 @@
 # |---|---|---|---|---|
 # | `mac_dinh` | so sánh mô hình (RF/XGB) + đặc trưng mở rộng + vận tốc + final XGB37 / RF / XGB43 / `FINAL_EXTRA` + test ngoài demo | 15 cấu hình cây + 4 final | GPU T4 (XGBoost trùng bit bản gốc) | ~2 giờ (đo 03/11/2026) |
 # | `upfall_hardneg` | NB31/31b: B0, BH, U, UH + final U, UH | 6 cấu hình + 2 final | CPU (bản gốc NB31 chạy CPU) | ~2 giờ (đo 03/11/2026) |
-# | `so_sanh_mo_hinh` | NB21–23: RF s7, XGB s7/s42 + final XGB37, RF | 3 + 2 final | CPU | ~1,5 giờ |
+# | `so_sanh_mo_hinh` | NB21-23: RF s7, XGB s7/s42 + final XGB37, RF | 3 + 2 final | CPU | ~1,5 giờ |
 # | `dac_trung_mo_rong` | NB26: 5 cấu hình × 2 seed + tương đương + final AUTO | 10 + 1 final | CPU | ~2,5 giờ |
 # | `van_toc` | NB37: k = 1, 3, 5 × 2 seed + tương đương + final + test ngoài demo | 6 + 1 final | CPU | ~2,5 giờ |
 # | `final` | final XGB37, RF, XGB43, `FINAL_EXTRA` (+ T3_gru, LSTM khi không dùng lại kết quả cũ) | 4 final | CPU | ~1,5 giờ |
-# | `vong1_3`, `da_bo_du_lieu`, `upfall4`, `upfall7` | NB11, 15, 19/19b, 20/20b | chỉ in kết quả cũ (khi `REUSE_OLD_RESULTS`) | — | vài phút |
+# | `vong1_3`, `da_bo_du_lieu`, `upfall4`, `upfall7` | NB11, 15, 19/19b, 20/20b | chỉ in kết quả cũ (khi `REUSE_OLD_RESULTS`) | - | vài phút |
 #
 # Với `REUSE_OLD_RESULTS = False`: các stage trên train lại cả GRU/LSTM/1D-CNN/TCN → cần GPU T4 (xem `04_NOTES.md`).
 # Biến môi trường (chạy bằng CLI / smoke test) ghi đè: `MCFD_STAGE`, `MCFD_REUSE` (1/0), `MCFD_RUN` (danh sách khóa, `NONE`
@@ -77,7 +77,7 @@ REUSE_OLD_RESULTS = os.environ.get("MCFD_REUSE", "1") == "1"
 # Cấu hình vận tốc (NB37) đưa vào gói final: "AUTO:van_toc" = VAL PR-AUC trung bình 2 seed cao nhất trong XL1/XL3/XL5,
 # hoặc một khóa cụ thể, vd "XL3s7".
 FINAL_EXTRA = os.environ.get("MCFD_FINAL_EXTRA", "XL3s7")   # NB37 chọn k = 3 (AUTO:van_toc theo VAL PR-AUC), đang triển khai
-# Thiết bị XGBoost: "auto" = CUDA nếu máy có GPU (như bản gốc NB21–37), "cpu", "cuda".
+# Thiết bị XGBoost: "auto" = CUDA nếu máy có GPU (như bản gốc NB21-37), "cpu", "cuda".
 XGB_DEVICE = os.environ.get("MCFD_XGB_DEVICE", "auto")
 # Test ngoài bằng code demo (mục 16): None = theo stage (bật ở van_toc, mac_dinh).
 DANH_GIA_NGOAI_DEMO = {"1": True, "0": False}.get(os.environ.get("MCFD_DEMO", ""), None)
@@ -167,7 +167,7 @@ def mem(tag):
 
 
 def _xgb_use_gpu():
-    """Như bản gốc (NB21–37): XGBoost dùng CUDA khi máy có GPU. XGB_DEVICE = "cpu" / "cuda" để ép."""
+    """Như bản gốc (NB21-37): XGBoost dùng CUDA khi máy có GPU. XGB_DEVICE = "cpu" / "cuda" để ép."""
     if XGB_DEVICE in ("cpu", "cuda"):
         return XGB_DEVICE == "cuda"
     return bool(tf.config.list_physical_devices("GPU"))
@@ -187,7 +187,7 @@ importlib.reload(_fc)
 # Mọi cấu hình từng chạy (NB11 → NB37) được định nghĩa ở đây, đúng tên và tham số như lần chạy gốc (tên thí nghiệm giữ nguyên
 # để so được với `04_results`). `STAGE` (mục 0) chọn nhóm cấu hình + final; `MCFD_RUN` / `MCFD_FINAL` ghi đè nếu cần.
 #
-# Vòng 1 (E0–E5b): E3 (midpoints) và E4 (shape) tốt hơn baseline; E2 và window dài (E5) kém hơn.
+# Vòng 1 (E0-E5b): E3 (midpoints) và E4 (shape) tốt hơn baseline; E2 và window dài (E5) kém hơn.
 # Vòng 2: sửa lỗi keypoint (0,0) rồi ghép E3 + E4, thêm augmentation → R4 tốt nhất (VAL PR-AUC 0,481).
 # Vòng 3: trên R4; tune threshold/hậu xử lý theo **số giây cảnh báo sai mỗi giờ** và thêm bước **xác nhận bất động sau ngã**
 # (chờ 0/1/2 giây, chọn trên VAL); S0 chạy 3 seed để xác nhận R4 → chọn S2 (GRU).
@@ -312,14 +312,14 @@ for key, (name, extra) in ROUND4.items():
         kw = json.loads(json.dumps(S2_BASE))
         kw.update(json.loads(json.dumps(extra)))
         EXPERIMENTS[f"{key}s{seed}"] = make_config(f"{name}_s{seed}", seed=seed, **kw)
-# v1 (2026-10-13): T0–T4 seed 7 → chọn T3 theo VAL. v2: seed 42 cho T3/T4 để xác nhận + final model T3s7.
+# v1 (2026-10-13): T0-T4 seed 7 → chọn T3 theo VAL. v2: seed 42 cho T3/T4 để xác nhận + final model T3s7.
 
 # Vòng 3 lúc chạy thật (NB11 v3) có lỗi: augment của S1 bị pop ở seed đầu (42) nên S1_R4_timewarp_s7 thực tế chạy KHÔNG có
 # time warp (kết quả trùng hệt S0_R4_newtune_s7). Giữ đúng cấu hình đã chạy để tái lập số đã báo cáo; bản đúng ý đồ: "S1s7tw".
 EXPERIMENTS["S1s7tw"] = dict(json.loads(json.dumps(EXPERIMENTS["S1s7"])), name="S1_R4_timewarp_fixed_s7")
 EXPERIMENTS["S1s7"]["augment"]["time_warp"] = 0.0
 
-# ---- Vòng 5 (Notebook 19 / 19b): T3 + UP-Fall 4 người — chạy với DATA_ENV = "upfall_nb19" ----
+# ---- Vòng 5 (Notebook 19 / 19b): T3 + UP-Fall 4 người - chạy với DATA_ENV = "upfall_nb19" ----
 ROUND5 = {
     "U0": ("U0_T3cfg", dict(train_sources=L, aug_lowfps=True, aug_geom=True)),
     "U1": ("U1_T3_upfall", dict(train_sources=L + ["upfall"], aug_lowfps=True, aug_geom=True)),
@@ -330,7 +330,7 @@ for key, (name, extra) in ROUND5.items():
         kw.update(json.loads(json.dumps(extra)))
         EXPERIMENTS[f"{key}s{seed}"] = make_config(f"{name}_s{seed}", seed=seed, **kw)
 
-# ---- Vòng 6 (Notebook 20 / 20b): T3 + UP-Fall 7 người — chạy với DATA_ENV = "upfall_nb20" ----
+# ---- Vòng 6 (Notebook 20 / 20b): T3 + UP-Fall 7 người - chạy với DATA_ENV = "upfall_nb20" ----
 ROUND6 = {
     "U2": ("U2_T3_upfall7", dict(train_sources=L + ["upfall"], aug_lowfps=True, aug_geom=True)),
     "U0b": ("U0b_T3cfg", dict(train_sources=L, aug_lowfps=True, aug_geom=True)),
@@ -341,7 +341,7 @@ for key, (name, extra) in ROUND6.items():
         kw.update(json.loads(json.dumps(extra)))
         EXPERIMENTS[f"{key}s{seed}"] = make_config(f"{name}_s{seed}", seed=seed, **kw)
 
-# ---- Vòng 7 (Notebook 21–23): LSTM / RF / XGBoost trên dữ liệu T3 ----
+# ---- Vòng 7 (Notebook 21-23): LSTM / RF / XGBoost trên dữ liệu T3 ----
 ROUND7 = {"L": ("M_LSTM", "lstm"), "RF": ("M_RF", "rf"), "XGB": ("M_XGB", "xgb")}
 for key, (name, mdl) in ROUND7.items():
     for seed in (7, 42):
@@ -358,7 +358,7 @@ for key, ext in XGB_EXT26.items():
         name = "M_XGB_T3data" if not ext else "M_XGB_T3data_" + "_".join(ext)
         EXPERIMENTS[f"{key}s{seed}"] = make_config(f"{name}_s{seed}", seed=seed, **kw)
 
-# ---- Notebook 31 / 31b: XGB 43 feature + UP-Fall 2 camera ± trọng số động tác dễ nhầm — DATA_ENV = "upfall_alldets" ----
+# ---- Notebook 31 / 31b: XGB 43 feature + UP-Fall 2 camera ± trọng số động tác dễ nhầm - DATA_ENV = "upfall_alldets" ----
 XGB_HARDNEG31 = {"B0": (L, 1.0), "BH": (L, 3.0), "U": (L + ["upfall"], 1.0), "UH": (L + ["upfall"], 3.0)}
 for key, (srcs, hw) in XGB_HARDNEG31.items():
     for seed in (7, 42):
@@ -384,10 +384,10 @@ def _uniq(keys):
     return list(dict.fromkeys(keys))
 
 
-# Nhóm cấu hình được chọn AUTO theo VAL PR-AUC trung bình 2 seed (không dùng OOF) — như mục 15 của NB26 / NB31 / NB37.
+# Nhóm cấu hình được chọn AUTO theo VAL PR-AUC trung bình 2 seed (không dùng OOF) - như mục 15 của NB26 / NB31 / NB37.
 AUTO_GROUPS = {"dac_trung_mo_rong": list(XGB_EXT26), "upfall_hardneg": list(XGB_HARDNEG31), "van_toc": list(XGB_VEL37)}
 
-# Nhóm bảng kết quả (mục 17–18): đúng các thí nghiệm đã báo cáo trong 04_results.
+# Nhóm bảng kết quả (mục 17-18): đúng các thí nghiệm đã báo cáo trong 04_results.
 NHOM_KQ = {
     "vong1": ["E0", "E1", "E2", "E3", "E4", "E5a", "E5b"],
     "vong2": [f"{k}s{s}" for k in ROUND2 for s in (42, 7)],
@@ -458,7 +458,7 @@ if _nn_run and not tf.config.list_physical_devices("GPU"):
     warnings.warn(f"{len(_nn_run)} cấu hình mạng nơ-ron ({_nn_run[:4]}…) sẽ train trên CPU → rất chậm; bật GPU T4.")
 print(f"STAGE = {STAGE} | DATA_ENV = {DATA_ENV} | REUSE_OLD_RESULTS = {REUSE_OLD_RESULTS} | XGB_DEVICE = {XGB_DEVICE}")
 print("Sẽ chạy:", [EXPERIMENTS[k]["name"] for k in RUN])
-print("Final:", FINALS, "| FINAL_EXTRA:", FINAL_EXTRA, "| kiểm tra tương đương:", PARITY_EXP or "—",
+print("Final:", FINALS, "| FINAL_EXTRA:", FINAL_EXTRA, "| kiểm tra tương đương:", PARITY_EXP or "-",
       "| test ngoài demo:", DANH_GIA_NGOAI_DEMO)
 
 # %% [markdown]
@@ -584,11 +584,11 @@ if CAN_DU_LIEU:
 # %% [markdown]
 # ## 3b. Dữ liệu ngoài (Le2i, URFD) và bản sao augmentation
 #
-# Mã fold: 0–4 = dữ liệu gốc (MCFD + Le2i [+ UP-Fall]); 10+f = bản FPS thấp; 20+f = bản hình học; 30+f = bản 8 FPS giả lập
+# Mã fold: 0-4 = dữ liệu gốc (MCFD + Le2i [+ UP-Fall]); 10+f = bản FPS thấp; 20+f = bản hình học; 30+f = bản 8 FPS giả lập
 # (chỉ đánh giá); 50+f = Le2i pose 640; 90/91 = URFD pose 1280/640; 92/93 = URFD 1280/640 ở 8 FPS giả lập.
 # Bản sao mang mã chute riêng (chute gốc + 1000 × nhóm) nên không bao giờ lẫn vào VAL/TEST.
 #
-# `DATA_ENV` (theo STAGE) quyết định dữ liệu nạp — phải đúng như notebook gốc vì scaler, VAL và OOF phụ thuộc toàn bộ dữ liệu:
+# `DATA_ENV` (theo STAGE) quyết định dữ liệu nạp - phải đúng như notebook gốc vì scaler, VAL và OOF phụ thuộc toàn bộ dữ liệu:
 #
 # | DATA_ENV | Notebook gốc | Dữ liệu |
 # |---|---|---|
@@ -806,7 +806,7 @@ if CAN_DU_LIEU:
     CHUTE_ACT = {}   # chute UP-Fall → mã hoạt động (NB31, dùng cho trọng số động tác dễ nhầm)
     n_upf = 0
     if DATA_ENV == "upfall_nb19":
-        # Notebook 19 / 19b: UP-Fall người 11, 12, 16, 17 (keypoint Notebook 18) → fold theo người; người 7–9 để test ngoài
+        # Notebook 19 / 19b: UP-Fall người 11, 12, 16, 17 (keypoint Notebook 18) → fold theo người; người 7-9 để test ngoài
         UPF_SPEC = find_in("upfall_rest", "pose_spec_m1280.json")
         UPF_LABELS = next((p for r in ROOTS if r.exists() for p in sorted(r.rglob("CompleteDataSet*.csv"))), None)
         UPF_TEST_SUBJECTS = {7, 8, 9}
@@ -826,7 +826,7 @@ if CAN_DU_LIEU:
             spec_u = json.load(open(UPF_SPEC, encoding="utf-8"))["videos"]
             subjects = sorted({int(_re.match(r"S(\d+)_", v["name"]).group(1)) for v in spec_u} - UPF_TEST_SUBJECTS)
             SUBJ_FOLD = {s: i % N_FOLDS for i, s in enumerate(subjects)}
-            print("UP-Fall train — người → fold:", SUBJ_FOLD)
+            print("UP-Fall train - người → fold:", SUBJ_FOLD)
 
             def rows_30hz_times(rows, times):
                 out, prev_row, prev_tick = [], None, -1
@@ -887,7 +887,7 @@ if CAN_DU_LIEU:
             spec_all = [(sp, k_, v) for sp in UPF_SPECS for k_, v in enumerate(json.load(open(sp, encoding="utf-8"))["videos"])]
             subjects = sorted({int(_re.match(r"S(\d+)_", v["name"]).group(1)) for _, _, v in spec_all} - UPF_TEST_SUBJECTS)
             SUBJ_FOLD = {s: i % N_FOLDS for i, s in enumerate(subjects)}
-            print("UP-Fall train — người → fold:", SUBJ_FOLD)
+            print("UP-Fall train - người → fold:", SUBJ_FOLD)
 
             def rows_30hz_times(rows, times):
                 out, prev_row, prev_tick = [], None, -1
@@ -2286,9 +2286,9 @@ def cfg_sig(cfg):
 # %% [markdown]
 # ## 11b. Train final deployment model (hàm dùng cho mục 12 và 15)
 #
-# Quy trình (chỉ dùng validation, không dùng OOF test để chọn tham số) — giữ nguyên mục 15 của các notebook gốc:
+# Quy trình (chỉ dùng validation, không dùng OOF test để chọn tham số) - giữ nguyên mục 15 của các notebook gốc:
 #
-# 1. Lấy CV của cấu hình đã chọn (nếu vừa chạy thì dùng lại, nếu không thì chạy lại — kết quả trùng vì notebook tái lập
+# 1. Lấy CV của cấu hình đã chọn (nếu vừa chạy thì dùng lại, nếu không thì chạy lại - kết quả trùng vì notebook tái lập
 #    chính xác) để có best epoch / số cây, threshold và dự đoán VAL của từng fold.
 # 2. Số epoch (số cây với XGB) = median best epoch; threshold = median threshold F1 của 5 fold.
 # 3. Hậu xử lý **consensus**: thử toàn bộ grid trên VAL của cả 5 fold (mỗi fold dùng threshold của fold đó); điều kiện:
@@ -2475,7 +2475,7 @@ def load_old_results():
             continue
     df = pd.DataFrame(rows)
     _OLD_CACHE["df"] = df
-    print(f"Kết quả cũ: {len(df)} thí nghiệm" + (f" (nguồn: {df['nguon'].map(lambda s: str(s).split('/')[3] if str(s).count('/') > 3 else s).value_counts().to_dict()})" if len(df) else " — chưa gắn dataset kltn-ket-qua-cu / output kernel cũ"))
+    print(f"Kết quả cũ: {len(df)} thí nghiệm" + (f" (nguồn: {df['nguon'].map(lambda s: str(s).split('/')[3] if str(s).count('/') > 3 else s).value_counts().to_dict()})" if len(df) else " - chưa gắn dataset kltn-ket-qua-cu / output kernel cũ"))
     return df
 
 # %% [markdown]
@@ -2541,7 +2541,7 @@ if log_rows:
 # ## 14b. Kiểm tra tương đương: feature streaming (`fallcore.py`, dùng trong demo) so với batch (notebook)
 #
 # Chạy `CausalFeatureStream` từng frame trên keypoint MCFD gốc của vài đoạn liên tục rồi so với `frame_feat` của cấu hình
-# `PARITY_EXP` (NB26: XFs42 — đủ 3 nhóm đặc trưng mở rộng; NB37: XL5s42 — vận tốc qua 5 tick). Bỏ qua nếu PARITY_EXP rỗng.
+# `PARITY_EXP` (NB26: XFs42 - đủ 3 nhóm đặc trưng mở rộng; NB37: XL5s42 - vận tốc qua 5 tick). Bỏ qua nếu PARITY_EXP rỗng.
 
 # %%
 if PARITY_EXP and CAN_DU_LIEU:
@@ -2609,7 +2609,7 @@ def auto_select(group):
     if not _sel:
         warnings.warn(f"Không có kết quả nào của nhóm {group} (chạy lại hoặc kết quả cũ) để chọn AUTO → bỏ qua; đặt khóa cụ thể nếu cần.")
         return None
-    print(f"AUTO {group} ({nguon}) — VAL PR-AUC trung bình 2 seed:", {k: round(v, 4) for k, v in _sel.items()})
+    print(f"AUTO {group} ({nguon}) - VAL PR-AUC trung bình 2 seed:", {k: round(v, 4) for k, v in _sel.items()})
     best_key = max(_sel, key=_sel.get)
     pd.Series(_sel).rename("val_pr_auc_2seed").to_csv(OUTPUT_ROOT / f"ext_selection_{group}.csv")
     print(f"→ {group}: {best_key}s7")
@@ -2684,7 +2684,7 @@ else:
 # %% [markdown]
 # ## 17. Kết quả cũ (không train lại)
 #
-# Khi `REUSE_OLD_RESULTS = True`, các vòng GRU / LSTM / 1D-CNN / TCN (vòng 1–3, T*, U*, LSTM) lấy từ kết quả đã lưu. Bảng
+# Khi `REUSE_OLD_RESULTS = True`, các vòng GRU / LSTM / 1D-CNN / TCN (vòng 1-3, T*, U*, LSTM) lấy từ kết quả đã lưu. Bảng
 # dưới in lại đúng các thí nghiệm đã báo cáo của từng nhóm trong stage.
 
 # %%

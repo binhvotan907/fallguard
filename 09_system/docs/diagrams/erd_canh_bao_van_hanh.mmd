@@ -1,0 +1,103 @@
+erDiagram
+    cameras {
+        int id PK
+        string name
+        string location
+        string source_url
+        bool enabled
+        bool privacy_mode
+        float threshold
+        float confirm_seconds
+        string confirm_rule
+        text note
+        string status
+        string status_message
+        datetime last_heartbeat_at
+        float fps
+        string model_version
+        int created_by_id FK
+        datetime created_at
+        datetime updated_at
+    }
+    alerts {
+        int id PK
+        string key
+        int camera_id FK
+        int track_id
+        string status
+        float probability
+        string model_version
+        datetime onset_at
+        datetime confirmed_at
+        datetime cancelled_at
+        datetime acknowledged_at
+        int acknowledged_by_id FK
+        datetime resolved_at
+        int resolved_by_id FK
+        string resolution
+        string verdict
+        int verdict_by_id FK
+        datetime verdict_at
+        string snapshot_path
+        string clip_path
+    }
+    alert_events {
+        int id PK
+        int alert_id FK
+        datetime at
+        string kind
+        int user_id FK
+        text message
+    }
+    predictions {
+        int id PK
+        int camera_id FK
+        datetime ts
+        int n_people
+        float max_prob
+        float mean_prob
+        string label
+        string state
+        float latency_ms
+        string model_version
+    }
+    camera_metrics {
+        int id PK
+        int camera_id FK
+        datetime ts
+        float fps
+        float pose_ms
+        float model_ms
+        float n_people
+        float kp_conf
+    }
+    feature_samples {
+        int id PK
+        int camera_id FK
+        datetime ts
+        string model_version
+        json values
+    }
+    users {
+        int id PK
+        string email
+        string full_name
+        string phone
+        string hashed_password
+        string role
+        bool is_active
+        bool notify_push
+        bool notify_suspected
+        datetime created_at
+        datetime last_login_at
+    }
+    users ||--o{ cameras : "created_by_id"
+    cameras ||--o{ alerts : "camera_id"
+    users ||--o{ alerts : "acknowledged_by_id"
+    users ||--o{ alerts : "resolved_by_id"
+    users ||--o{ alerts : "verdict_by_id"
+    alerts ||--o{ alert_events : "alert_id"
+    users ||--o{ alert_events : "user_id"
+    cameras ||--o{ predictions : "camera_id"
+    cameras ||--o{ camera_metrics : "camera_id"
+    cameras ||--o{ feature_samples : "camera_id"

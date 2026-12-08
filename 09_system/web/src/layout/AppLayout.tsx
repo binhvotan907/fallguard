@@ -92,6 +92,7 @@ export function AppLayout() {
   const [collapsed, setCollapsedState] = useState(readCollapsed)
   const [cmdk, setCmdk] = useState(false)
   const { data: ov } = useOverview()
+  const family = can('viewer')   // thành viên gia đình: ẩn thông tin kỹ thuật (môi trường, realtime, tìm kiếm, API, phiên bản mô hình)
 
   const setCollapsed = useCallback((v: boolean) => {
     setCollapsedState(v)
@@ -171,7 +172,7 @@ export function AppLayout() {
         </motion.div>
         {!isCollapsed && (
           <motion.div className="brand-text" initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
-            <div className="brand-name">FallGuard <span className="env-badge">PROD</span></div>
+            <div className="brand-name">FallGuard {!family && <span className="env-badge">PROD</span>}</div>
             <div className="brand-sub">{t('Hệ thống giám sát té ngã')}</div>
           </motion.div>
         )}
@@ -239,13 +240,15 @@ export function AppLayout() {
               <motion.b key={title} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>{title}</motion.b>
             </AnimatePresence>
           </div>
-          <div className="search-trigger" onClick={() => setCmdk(true)} role="button">
-            <SearchOutlined /><span className="grow">{t('Tìm kiếm...')}</span><kbd>Ctrl K</kbd>
-          </div>
+          {family ? <div style={{ flex: 1 }} /> : (
+            <div className="search-trigger" onClick={() => setCmdk(true)} role="button">
+              <SearchOutlined /><span className="grow">{t('Tìm kiếm...')}</span><kbd>Ctrl K</kbd>
+            </div>)}
           <div className="top-actions">
-            <Tooltip title={state === 'open' ? t('Đang nhận sự kiện realtime') : t('Mất kết nối realtime - đang thử lại')}>
-              <span className="rt-pill"><Dot kind={rt} live />{state === 'open' ? 'Realtime' : t('Đang kết nối')}</span>
-            </Tooltip>
+            {!family && (
+              <Tooltip title={state === 'open' ? t('Đang nhận sự kiện realtime') : t('Mất kết nối realtime - đang thử lại')}>
+                <span className="rt-pill"><Dot kind={rt} live />{state === 'open' ? 'Realtime' : t('Đang kết nối')}</span>
+              </Tooltip>)}
             <NotificationBell />
             <LangSwitch />
             <Tooltip title={mode === 'dark' ? t('Giao diện sáng') : t('Giao diện tối')}>
@@ -256,7 +259,7 @@ export function AppLayout() {
                   </motion.span>
                 </AnimatePresence>} />
             </Tooltip>
-            {!mobile && (
+            {!mobile && !family && (
               <Tooltip title={t('Tài liệu API')}>
                 <Button type="text" className="top-btn" icon={<QuestionCircleOutlined />} href="/docs" target="_blank" />
               </Tooltip>
@@ -269,8 +272,8 @@ export function AppLayout() {
           </motion.div>
         </main>
         <footer className="app-footer">
-          <span>FallGuard v{APP_VERSION} {t('- Khóa luận tốt nghiệp IUH')}</span>
-          <span>{ov?.model_version ?? ''}</span>
+          <span>FallGuard v{APP_VERSION}{!family && <> {t('- Khóa luận tốt nghiệp IUH')}</>}</span>
+          {!family && <span>{ov?.model_version ?? ''}</span>}
         </footer>
       </div>
       <CommandPalette open={cmdk} onClose={() => setCmdk(false)} />

@@ -33,9 +33,11 @@ export function durationShort(sec?: number | null): string {
 
 export function duration(sec?: number | null): string {
   if (sec == null) return '-'
-  if (sec < 60) return t('{n} giây', { n: Math.round(sec) })
-  if (sec < 3600) return t('{m} phút {s} giây', { m: Math.floor(sec / 60), s: Math.round(sec % 60) })
-  return t('{h} giờ {m} phút', { h: Math.floor(sec / 3600), m: Math.round((sec % 3600) / 60) })
+  const s = Math.round(sec)   // làm tròn trước khi tách, tránh "6 giờ 60 phút"
+  if (s < 60) return t('{n} giây', { n: s })
+  if (s < 3600) return t('{m} phút {s} giây', { m: Math.floor(s / 60), s: s % 60 })
+  const m = Math.round(s / 60)
+  return t('{h} giờ {m} phút', { h: Math.floor(m / 60), m: m % 60 })
 }
 
 export const STATUS: Record<AlertStatus, { label: string; color: string; badge: 'error' | 'warning' | 'processing' | 'success' | 'default' }> = tx({

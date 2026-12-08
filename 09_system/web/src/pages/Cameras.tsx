@@ -54,7 +54,7 @@ export default function CamerasPage() {
         </Space>
   )
   const status = (c: Camera) => (
-    <Space direction="vertical" size={0}><CameraStatus cam={c} />{c.status_message && c.status !== 'online' && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{tMsg(c.status_message)}</Typography.Text>}<Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('Heartbeat {v}', { v: fromNow(c.last_heartbeat_at) })}</Typography.Text></Space>
+    <Space direction="vertical" size={0}><CameraStatus cam={c} />{admin && c.status_message && c.status !== 'online' && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{tMsg(c.status_message)}</Typography.Text>}<Typography.Text type="secondary" style={{ fontSize: 12 }}>{admin ? t('Heartbeat {v}', { v: fromNow(c.last_heartbeat_at) }) : t('Cập nhật {v}', { v: fromNow(c.last_heartbeat_at) })}</Typography.Text></Space>
   )
 
   const columns: ColumnsType<Camera> = [
@@ -65,15 +65,17 @@ export default function CamerasPage() {
         {status(c)}
         {actions(c)}
       </div>) },
-    { title: t('Camera|cột'), key: 'name', responsive: ['sm'], render: (_, c) => <Space direction="vertical" size={0}><b>{c.name}</b><Typography.Text type="secondary" style={{ fontSize: 12 }}>{c.location ?? '-'}</Typography.Text></Space> },
+    { title: t('Camera|cột'), key: 'name', responsive: ['sm'], render: (_, c) => <Space direction="vertical" size={0}><b>{c.name}</b><Typography.Text type="secondary" style={{ fontSize: 12 }}>{c.location ?? '-'}</Typography.Text>
+      {!admin && c.privacy_mode && <Tag color="purple" style={{ marginTop: 4 }}>{t('Riêng tư')}</Tag>}</Space> },
     { title: t('Trạng thái'), key: 'st', responsive: ['sm'], render: (_, c) => status(c) },
-    { title: t('Cấu hình'), key: 'cfg', responsive: ['md'], render: (_, c) => (
+    // cấu hình mô hình và phiên bản mô hình chỉ có ý nghĩa với quản trị viên
+    ...(!admin ? [] : [{ title: t('Cấu hình'), key: 'cfg', responsive: ['md' as const], render: (_: unknown, c: Camera) => (
       <Space wrap size={4}>
         <Tag>{c.threshold ? t('Ngưỡng {v}', { v: c.threshold }) : t('Ngưỡng của mô hình')}</Tag>
         <Tag>{c.confirm_seconds > 0 ? t('Xác nhận {s} s - quy tắc {r}', { s: c.confirm_seconds, r: c.confirm_rule.toUpperCase() }) : t('Báo ngay')}</Tag>
         {c.privacy_mode && <Tag color="purple">{t('Riêng tư')}</Tag>}
       </Space>) },
-    { title: t('Mô hình'), dataIndex: 'model_version', responsive: ['xl'], ellipsis: true, render: (v) => <span className="mono">{v ?? '-'}</span> },
+    { title: t('Mô hình'), dataIndex: 'model_version', responsive: ['xl' as const], ellipsis: true, render: (v: string | null) => <span className="mono">{v ?? '-'}</span> }]),
     { title: '', key: 'act', width: 220, responsive: ['sm'], render: (_: unknown, c: Camera) => actions(c) },
   ]
 

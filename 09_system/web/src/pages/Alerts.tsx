@@ -6,6 +6,7 @@ import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
+import { useAuth } from '../auth/AuthContext'
 import { useAlerts, useCameras, type AlertFilter } from '../api/hooks'
 import type { Alert } from '../api/types'
 import { PageHeader, ProbBar, StatusPill, VerdictTag } from '../components/common'
@@ -28,6 +29,7 @@ function useCount(f: AlertFilter) {
 
 export default function AlertsPage() {
   const nav = useNavigate()
+  const family = useAuth().can('viewer')   // thành viên gia đình: bỏ mã cảnh báo, độ tin cậy, xuất CSV, tab "Tự hủy"
   const [sp] = useSearchParams()
   const [tab, setTab] = useState<TabKey>(sp.get('open') ? 'open' : 'all')
   const [cameraId, setCameraId] = useState<number | undefined>(sp.get('camera') ? Number(sp.get('camera')) : undefined)
@@ -60,11 +62,11 @@ export default function AlertsPage() {
     // điện thoại (< 576 px): một cột gộp camera, trạng thái, thời điểm; các cột chi tiết chỉ hiện từ màn hình sm trở lên
     { title: t('Cảnh báo'), key: 'm', responsive: ['xs'], render: (_, a) => (
       <div className="m-cell">
-        <div className="m-row"><b className="cell-ellipsis">{a.camera.name}</b><span className="mono" style={{ color: 'var(--faint)' }}>#{a.id}</span></div>
+        <div className="m-row"><b className="cell-ellipsis">{a.camera.name}</b>{!family && <span className="mono" style={{ color: 'var(--faint)' }}>#{a.id}</span>}</div>
         <div className="m-row"><StatusPill status={a.status} /><span className="cell-sub">{dayjs(a.onset_at).format('HH:mm DD/MM')} - {fromNow(a.onset_at)}</span></div>
         {a.verdict && <div><VerdictTag verdict={a.verdict} /></div>}
       </div>) },
-    { title: t('Mã'), dataIndex: 'id', width: 88, responsive: ['sm'], render: (id: number) => <span className="mono" style={{ color: 'var(--faint)' }}>#{id}</span> },
+    ...(family ? [] : [{ title: t('Mã'), dataIndex: 'id', width: 88, responsive: ['sm' as const], render: (id: number) => <span className="mono" style={{ color: 'var(--faint)' }}>#{id}</span> }]),
     {
       title: t('Camera|cột'), key: 'cam', responsive: ['sm'], render: (_, a) => (
         <div className="cell-cam">
@@ -79,7 +81,7 @@ export default function AlertsPage() {
         <Tooltip title={fmtTime(v)}><div><div className="cell-main" style={{ fontWeight: 550 }}>{dayjs(v).format('HH:mm:ss')}</div><div className="cell-sub">{dayjs(v).format('DD/MM')} - {fromNow(v)}</div></div></Tooltip>
       ),
     },
-    { title: t('Độ tin cậy'), dataIndex: 'probability', width: 140, responsive: ['lg'], render: (p: number | null) => <ProbBar p={p} /> },
+    ...(family ? [] : [{ title: t('Độ tin cậy'), dataIndex: 'probability', width: 140, responsive: ['lg' as const], render: (p: number | null) => <ProbBar p={p} /> }]),
     {
       title: t('Người xử lý'), key: 'by', responsive: ['xl'], ellipsis: true, render: (_, a) => {
         const u = a.resolved_by ?? a.acknowledged_by
@@ -93,16 +95,17 @@ export default function AlertsPage() {
   return (
     <>
       <PageHeader eyebrow={t('Sự cố')} title={t('Cảnh báo té ngã')}
-        subtitle={t('Lịch sử phát hiện, xử lý và đánh giá. Phản hồi “Té ngã thật / Báo nhầm” được dùng để đo độ chính xác và tái huấn luyện mô hình.')}
+        subtitle={family ? t('Các lần phát hiện té ngã ở camera của gia đình. Đánh giá “Té ngã thật” hoặc “Báo nhầm” giúp hệ thống báo chính xác hơn.')
+          : t('Lịch sử phát hiện, xử lý và đánh giá. Phản hồi “Té ngã thật / Báo nhầm” được dùng để đo độ chính xác và tái huấn luyện mô hình.')}
         extra={<>
           <Button icon={<ReloadOutlined spin={isFetching} />} onClick={() => void refetch()}>{t('Làm mới')}</Button>
-          <Button icon={<DownloadOutlined />} onClick={() => void exportCsv()}>{t('Xuất CSV')}</Button>
+          {!family && <Button icon={<DownloadOutlined />} onClick={() => void exportCsv()}>{t('Xuất CSV')}</Button>}
           <MissedReportButton />
         </>} />
       <Card styles={{ body: { padding: 0 } }}>
         <div className="toolbar" style={{ padding: '14px 16px', marginBottom: 0, borderBottom: '1px solid var(--border)' }}>
           <div className="qtabs">
-            {TABS.map((x) => (
+            {TABS.filter((x) => !(family && x.key === 'cancelled')).map((x) => (
               <button key={x.key} className={`qtab ${tab === x.key ? 'active' : ''}`} onClick={() => { setTab(x.key); setPage(1) }}>
                 {tab === x.key && <motion.span layoutId="alerts-tab" className="qtab-bg" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
                 <span>{t(x.label)}{counts[x.key] != null && <span className="cnt">{counts[x.key]}</span>}</span>

@@ -5,10 +5,16 @@ Các bước của một job (RetrainJob.status):
   → running (kernel kltn-10 trên CPU Kaggle: CV 5 fold + final + test ngoài trên phần giữ riêng)
   → passed / rejected (cổng chất lượng) | failed;  passed (hoặc admin chấp nhận) → promoted (triển khai)
 
-Cổng chất lượng (so với mô hình đang chạy, cùng dữ liệu đánh giá):
-  - VAL PR-AUC (MCFD + Le2i, grouped CV) không giảm quá `retrain_gate_val_drop`
-  - test ngoài giữ riêng, xác nhận tư thế 1,5 s: tỉ lệ phát hiện ngã không giảm quá `retrain_gate_recall_drop`
-    và số video sinh hoạt bị báo nhầm không tăng
+Dữ liệu: mọi phản hồi có clip keypoint (té ngã thật → ngã, báo nhầm → không ngã, báo bỏ sót → ngã), tích lũy từ trước tới nay.
+
+Kích hoạt: quản trị viên bấm (bất kể số phản hồi), hoặc tự động khi số phản hồi mới kể từ job trước ≥ ngưỡng quản trị viên
+đặt (cấu hình lưu ở <media_dir>/retrain_config.json). Tắt tự động mà đủ ngưỡng → sự cố "retrain_ready" báo quản trị viên.
+
+Cổng chất lượng (so với mô hình đang chạy, cùng dữ liệu đánh giá) - phải đạt cả 3:
+  - VAL PR-AUC (MCFD + Le2i, grouped CV) LỚN HƠN mô hình đang chạy
+  - test ngoài giữ riêng, xác nhận tư thế 1,5 s: số cú ngã phát hiện được KHÔNG GIẢM
+    và số video sinh hoạt bị báo nhầm KHÔNG TĂNG
+Kết quả test ngoài của mô hình đang chạy được lưu lại theo phiên bản (metrics["holdout_confirm_1_5"]) để job sau khỏi chấm lại.
 """
 import csv
 import json
@@ -33,7 +39,8 @@ from .realtime import hub
 log = logging.getLogger("fallguard.retrain")
 _lock = threading.Lock()
 ACTIVE = ("pending", "exporting", "uploading", "running")
-DUP_WINDOW_S = 4.0   # mô phỏng 07/11: báo lặp cùng cú ngã cách 0,2-3,3 s; hai cú ngã liên tiếp khác nhau cách ≥ 6 s (trừ 1 cặp 2,9 s)
+HOLDOUT_SET = "half_v1"   # nửa tập giữ riêng cố định; trùng build_kernel.HOLDOUT_SET (kết quả cũ chỉ dùng lại khi cùng tập)
+DUP_WINDOW_S = 4.0  # mô phỏng 07/11: báo lặp cùng cú ngã cách 0,2-3,3 s; hai cú ngã liên tiếp khác nhau cách ≥ 6 s (trừ 1 cặp 2,9 s)
 
 
 # ------------------------------------------------------------------ tiện ích
@@ -75,42 +82,86 @@ def feedback_query(db: Session):
     return db.scalars(select(Alert).where(Alert.verdict.is_not(None), Alert.clip_path.is_not(None)).order_by(Alert.id)).all()
 
 
+def _counts(rs) -> dict:
+    return {"total": len(rs), "true_fall": sum(a.verdict == "true_fall" and a.resolution != "missed" for a in rs),
+            "false_alarm": sum(a.verdict == "false_alarm" for a in rs), "missed": sum(a.resolution == "missed" for a in rs)}
+
+
+def new_feedback(db: Session, rows=None) -> list:
+    """Phản hồi (có clip) được đánh giá sau thời điểm tạo job gần nhất - bộ đếm cho ngưỡng tự động."""
+    rows = feedback_query(db) if rows is None else rows
+    last = db.scalars(select(RetrainJob).order_by(RetrainJob.id.desc())).first()
+    return [a for a in rows if last is None or a.verdict_at is None or a.verdict_at > last.created_at]
+
+
+# ------------------------------------------------------------------ cấu hình (quản trị viên chỉnh trên web)
+CONFIG_LIMITS = {"min_feedback": (1, 1000)}
+
+
+def _config_path() -> Path:
+    return get_settings().media_dir / "retrain_config.json"
+
+
+def get_config() -> dict:
+    s = get_settings()
+    cfg = {"auto_enabled": s.retrain_auto, "min_feedback": s.retrain_auto_min_feedback}
+    p = _config_path()
+    if p.exists():
+        try:
+            saved = json.loads(p.read_text(encoding="utf-8"))
+            cfg.update({k: saved[k] for k in cfg if k in saved})
+        except (OSError, ValueError):
+            log.warning("không đọc được %s - dùng cấu hình mặc định", p)
+    return cfg
+
+
+def set_config(db: Session, user: User | None, changes: dict) -> dict:
+    cfg = get_config()
+    if "min_feedback" in changes:
+        lo, hi = CONFIG_LIMITS["min_feedback"]
+        v = int(changes["min_feedback"])
+        if not lo <= v <= hi:
+            raise ValueError(f"Ngưỡng phải từ {lo} đến {hi}")
+        cfg["min_feedback"] = v
+    if "auto_enabled" in changes:
+        cfg["auto_enabled"] = bool(changes["auto_enabled"])
+    p = _config_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    db.add(AuditLog(user_id=user.id if user else None, action="retrain.config", target="retrain", detail=cfg))
+    db.commit()
+    hub.publish("retrain.updated", {"config": cfg})
+    return cfg
+
+
 def summary(db: Session) -> dict:
     rows = feedback_query(db)
-    last = db.scalars(select(RetrainJob).order_by(RetrainJob.id.desc())).first()
-    since = [a for a in rows if last is None or a.verdict_at is None or a.verdict_at > last.created_at]
-    def count(rs):
-        return {"total": len(rs), "true_fall": sum(a.verdict == "true_fall" and a.resolution != "missed" for a in rs),
-                "false_alarm": sum(a.verdict == "false_alarm" for a in rs), "missed": sum(a.resolution == "missed" for a in rs)}
+    since = new_feedback(db, rows)
     no_clip = db.scalar(select(func.count(Alert.id)).where(Alert.verdict.is_not(None), Alert.clip_path.is_(None))) or 0
-    s = get_settings()
-    hard = count(since)["false_alarm"] + count(since)["missed"]
-    from . import ops
-    return {"auto": {"enabled": s.retrain_auto, "min_hard": s.retrain_auto_min_hard, "cooldown_hours": s.retrain_auto_cooldown_hours,
-                     "hard_since_last": hard, "drift_trigger": s.retrain_drift_trigger, "drift_min_hard": s.retrain_drift_min_hard,
-                     "drift_active": ops.open_event(db, "drift") is not None},
-            "all": count(rows), "since_last_job": count(since), "without_clip": no_clip, "min_feedback": s.retrain_min_feedback,
+    s, cfg = get_settings(), get_config()
+    return {"config": cfg,
+            "auto": {"enabled": cfg["auto_enabled"], "min_feedback": cfg["min_feedback"], "new_feedback": len(since),
+                     "ready": len(since) >= cfg["min_feedback"]},
+            "all": _counts(rows), "since_last_job": _counts(since), "without_clip": no_clip,
             "enabled": s.retrain_enabled, "kernel": s.retrain_kernel, "holdout_exclude": s.retrain_holdout_exclude,
             "active_job": next((j.id for j in db.scalars(select(RetrainJob).where(RetrainJob.status.in_(ACTIVE)))), None)}
 
 
 # ------------------------------------------------------------------ xuất dữ liệu
-POLICIES = {
-    "all": "Mọi phản hồi: té ngã thật, báo nhầm, bỏ sót",
-    "hard": "Chỉ mẫu khó: báo nhầm + bỏ sót (cú ngã mô hình đã bắt đúng không thêm thông tin mới)",
-}
+POLICY = "Mọi phản hồi: té ngã thật (ngã), báo nhầm (không ngã), báo bỏ sót (ngã)"
 
 
-def export_feedback(db: Session, out: Path, policy: str = "all") -> dict:
+def export_feedback(db: Session, out: Path) -> dict:
     media = get_settings().media_dir
-    out.mkdir(parents=True, exist_ok=True)
+    # clip nằm trong thư mục con clips/: khi tải lên Kaggle, cả thư mục được nén thành 1 file zip (-r zip) thay vì gửi từng file
+    if out.exists():
+        shutil.rmtree(out)
+    (out / "clips").mkdir(parents=True)
     rows, stats = [], {"fall": 0, "adl": 0, "alert": 0, "missed": 0, "duplicate": 0}
     last_fall: dict[int, float] = {}
     for a in feedback_query(db):
         src = media / a.clip_path
         if not src.exists():
-            continue
-        if policy == "hard" and a.verdict == "true_fall" and a.resolution != "missed":
             continue
         if a.verdict == "true_fall" and a.resolution != "missed":
             # cùng một cú ngã báo lại (xử lý xong khi người vẫn nằm → worker cảnh báo lần nữa): chỉ giữ lần đầu,
@@ -129,7 +180,7 @@ def export_feedback(db: Session, out: Path, policy: str = "all") -> dict:
         else:                           # mốc onset = lúc mô hình bắt đầu nghi ngã → chuyển động ngã quanh đó
             f0, f1 = onset - 1.0, onset + 0.5
         name = f"clip_{a.id:06d}.json"
-        shutil.copyfile(src, out / name)
+        shutil.copyfile(src, out / "clips" / name)
         rows.append({"alert_id": a.id, "clip_file": name, "label": label, "source": "missed" if missed else "alert", "camera_id": a.camera_id,
                      "onset_t": round(onset, 3), "fall_start_t": round(f0, 3) if label == "fall" else "", "fall_end_t": round(f1, 3) if label == "fall" else ""})
         stats[label] += 1
@@ -138,7 +189,23 @@ def export_feedback(db: Session, out: Path, policy: str = "all") -> dict:
         w = csv.DictWriter(fh, fieldnames=["alert_id", "clip_file", "label", "source", "camera_id", "onset_t", "fall_start_t", "fall_end_t"])
         w.writeheader()
         w.writerows(rows)
-    return {"n": len(rows), "policy": policy, **stats}
+    return {"n": len(rows), "policy": "all", **stats}
+
+
+def cached_old_holdout(db: Session, base: ModelVersion | None) -> dict | None:
+    """Kết quả test ngoài giữ riêng (xác nhận 1,5 s) của mô hình đang chạy, nếu đã chấm ở job trước → job mới khỏi chấm lại."""
+    if base is None:
+        return None
+    jobs = db.scalars(select(RetrainJob).where((RetrainJob.base_version_id == base.id) | (RetrainJob.candidate_version_id == base.id))
+                      .order_by(RetrainJob.id.desc()))
+    for j in jobs:
+        if ((j.report or {}).get("kaggle") or {}).get("holdout_set") != HOLDOUT_SET:   # chấm trên tập khác (vd. tập đầy đủ trước đây)
+            continue
+        h = (((j.report or {}).get("kaggle") or {}).get("holdout_confirm_1_5")) or {}
+        res = h.get("old") if j.base_version_id == base.id else h.get("new")   # từng là mô hình gốc / mô hình ứng viên của job đó
+        if res and all(k in res for k in ("falls_detected", "falls_total", "adl_alarms", "adl_total")):
+            return res
+    return None
 
 
 def _dataset_meta(d: Path, slug: str, title: str):
@@ -149,7 +216,9 @@ def _publish_dataset(db: Session, job: RetrainJob, d: Path, slug: str, title: st
     _dataset_meta(d, slug, title)
     code, out = _kaggle(["datasets", "status", slug], timeout=120)
     exists = code == 0 and ("ready" in out.lower() or "pending" in out.lower())
-    args = ["datasets", "version", "-p", str(d), "-m", f"FallGuard retrain job {job.id}", "-q"] if exists else ["datasets", "create", "-p", str(d), "-q"]
+    # -r zip: thư mục con (clips/) được nén và tải lên một lần - tải hàng trăm file JSON riêng lẻ có thể mất hàng giờ
+    args = (["datasets", "version", "-p", str(d), "-m", f"FallGuard retrain job {job.id}", "-q", "-r", "zip"] if exists
+            else ["datasets", "create", "-p", str(d), "-q", "-r", "zip"])
     code, out = _kaggle(args, timeout=900)
     if code != 0:
         raise RuntimeError(f"tải dataset {slug} lỗi: {out[-800:]}")
@@ -169,16 +238,15 @@ def _pipeline(job_id: int):
         try:
             wd = _workdir(job_id)
             _set(db, job, "exporting", "Xuất dữ liệu phản hồi (clip keypoint + nhãn)")
-            policy = (job.report or {}).get("policy", "all")
-            stats = export_feedback(db, wd / "feedback", policy)
+            stats = export_feedback(db, wd / "feedback")
             job.n_feedback = stats["n"]
             job.report = {**(job.report or {}), "export": stats}
             if (job.report or {}).get("trigger"):
                 _append_log(db, job, job.report["trigger"])
-            _append_log(db, job, f"Chính sách: {POLICIES.get(policy, policy)}")
-            _append_log(db, job, f"Đã xuất {stats['n']} clip: {stats['fall']} té ngã thật, {stats['adl']} báo nhầm ({stats['missed']} báo bỏ sót)")
+            _append_log(db, job, f"Dữ liệu: {POLICY}")
+            _append_log(db, job, f"Đã xuất {stats['n']} clip: {stats['fall']} té ngã ({stats['missed']} báo bỏ sót), {stats['adl']} báo nhầm")
             if stats["n"] == 0:
-                raise RuntimeError("không có clip phản hồi nào theo chính sách đã chọn")
+                raise RuntimeError("không có clip phản hồi nào (cần ít nhất 1 cảnh báo đã đánh giá, có clip keypoint)")
             prod = registry.production(db)
             pkg = Path(prod.package_path)
             if not pkg.is_absolute():
@@ -191,20 +259,27 @@ def _pipeline(job_id: int):
                 if f.is_file() and f.suffix in (".json", ".joblib", ".keras", ".csv"):
                     shutil.copyfile(f, pd_dir / f.name)
             job.base_version_id = prod.id
+            old_cached = cached_old_holdout(db, prod)
+            job.report = {**(job.report or {}), "old_holdout_cached": old_cached}
             db.commit()
+            if old_cached:
+                _append_log(db, job, f"Dùng lại kết quả của mô hình đang chạy v{prod.version} trên tập giữ riêng (chỉ chấm mô hình mới)")
             _set(db, job, "uploading", "Tải dữ liệu phản hồi và gói mô hình đang chạy lên Kaggle")
             user = s.kaggle_user
             _publish_dataset(db, job, wd / "feedback", f"{user}/{s.retrain_feedback_dataset}", "FallGuard feedback")
             _publish_dataset(db, job, pd_dir, f"{user}/{s.retrain_production_dataset}", "FallGuard production model")
             sys.path.insert(0, str(SYSTEM_DIR / "mlops" / "retrain"))
             import build_kernel  # noqa: E402
+            # mỗi job một kernel riêng: job sau không đè phiên bản / kết quả của job trước trên Kaggle
+            kernel_ref = f"{user}/{s.retrain_kernel}-job{job_id}"
             kdir = build_kernel.build(wd / "kernel", job=str(job_id), holdout_exclude=s.retrain_holdout_exclude,
-                                      kernel_id=f"{user}/{s.retrain_kernel}", feedback_dataset=f"{user}/{s.retrain_feedback_dataset}",
-                                      production_dataset=f"{user}/{s.retrain_production_dataset}", gpu=s.retrain_gpu)
+                                      kernel_id=kernel_ref, feedback_dataset=f"{user}/{s.retrain_feedback_dataset}",
+                                      production_dataset=f"{user}/{s.retrain_production_dataset}", gpu=s.retrain_gpu,
+                                      skip_old=bool(old_cached))
             code, out = _kaggle(["kernels", "push", "-p", str(kdir)], timeout=600)
             if code != 0:
                 raise RuntimeError(f"đẩy kernel lỗi: {out[-800:]}")
-            job.external_ref = f"{user}/{s.retrain_kernel}"
+            job.external_ref = kernel_ref
             job.started_at = utcnow()
             _set(db, job, "running", f"Đã đẩy kernel {job.external_ref} lên Kaggle ({'GPU T4' if s.retrain_gpu else 'CPU'}): CV 5 fold + final + test ngoài giữ riêng")
         except Exception as e:
@@ -213,18 +288,23 @@ def _pipeline(job_id: int):
             _set(db, job, "failed", f"Lỗi: {e}")
 
 
-def start_job(db: Session, user: User | None, policy: str = "hard", reason: str | None = None) -> RetrainJob:
-    s = get_settings()
+def start_job(db: Session, user: User | None, reason: str | None = None) -> RetrainJob:
+    """Quản trị viên bấm thì chạy bất kể số phản hồi (cần ít nhất 1 clip lúc xuất); tự động thì auto_check gọi khi đủ ngưỡng."""
+    s, cfg = get_settings(), get_config()
     with _lock:
         if db.scalars(select(RetrainJob).where(RetrainJob.status.in_(ACTIVE))).first():
             raise ValueError("Đang có một job tái huấn luyện chạy")
+        n_new = len(new_feedback(db))
         job = RetrainJob(status="pending", created_by_id=user.id if user else None,
-                         report={"policy": policy, **({"trigger": reason} if reason else {})})
+                         report={"policy": "all", "new_feedback": n_new,
+                                 "threshold": cfg["min_feedback"], **({"trigger": reason} if reason else {})})
         db.add(job)
         db.add(AuditLog(user_id=user.id if user else None, action="retrain.start" if user else "retrain.auto", target="retrain",
-                        detail={"reason": reason} if reason else None))
+                        detail={"reason": reason, "new_feedback": n_new}))
         db.commit()
         db.refresh(job)
+    from . import ops
+    ops.resolve(db, "retrain_ready", f"Đã bắt đầu job tái huấn luyện #{job.id}")
     if not s.retrain_enabled:
         _set(db, job, "failed", "Tái huấn luyện bị tắt (FG_RETRAIN_ENABLED=false)")
         return job
@@ -234,28 +314,30 @@ def start_job(db: Session, user: User | None, policy: str = "hard", reason: str 
 
 # ------------------------------------------------------------------ theo dõi + cổng chất lượng
 def gate(report: dict) -> dict:
-    s = get_settings()
+    """Mô hình mới phải: VAL PR-AUC > cũ; số cú ngã phát hiện trên tập giữ riêng không giảm; số video sinh hoạt bị báo không tăng."""
     reasons, checks = [], []
     new_v, old_v = (report.get("new") or {}).get("val_pr_auc"), (report.get("old") or {}).get("val_pr_auc")
     if new_v is not None and old_v is not None:
-        ok = new_v >= old_v - s.retrain_gate_val_drop
+        ok = new_v > old_v
         checks.append({"name": "val_pr_auc", "old": old_v, "new": new_v, "ok": ok})
         if not ok:
-            reasons.append(f"VAL PR-AUC giảm {old_v - new_v:.3f} (> {s.retrain_gate_val_drop})")
+            reasons.append(f"VAL PR-AUC không cao hơn mô hình đang chạy ({new_v:.4f} so với {old_v:.4f})")
     else:
         reasons.append("Thiếu VAL PR-AUC (kernel không chạy CV) - không đủ căn cứ")
     h = report.get("holdout_confirm_1_5") or {}
     o, n = h.get("old"), h.get("new")
     if o and n:
         r_old, r_new = o["falls_detected"] / max(o["falls_total"], 1), n["falls_detected"] / max(n["falls_total"], 1)
-        ok_r = r_new >= r_old - s.retrain_gate_recall_drop
+        # cùng tập giữ riêng → so số cú ngã; khác số video (hiếm) thì so tỉ lệ
+        ok_r = n["falls_detected"] >= o["falls_detected"] if n["falls_total"] == o["falls_total"] else r_new >= r_old
         ok_f = n["adl_alarms"] <= o["adl_alarms"]
         checks.append({"name": "holdout_recall", "old": round(r_old, 4), "new": round(r_new, 4), "ok": ok_r,
                        "old_detail": f"{o['falls_detected']}/{o['falls_total']}", "new_detail": f"{n['falls_detected']}/{n['falls_total']}"})
         checks.append({"name": "holdout_false_alarms", "old": o["adl_alarms"], "new": n["adl_alarms"], "ok": ok_f,
                        "old_detail": f"{o['adl_alarms']}/{o['adl_total']}", "new_detail": f"{n['adl_alarms']}/{n['adl_total']}"})
         if not ok_r:
-            reasons.append(f"Tỉ lệ phát hiện ngã trên tập giữ riêng giảm {100 * (r_old - r_new):.1f} điểm")
+            reasons.append(f"Phát hiện ngã trên tập giữ riêng giảm ({n['falls_detected']}/{n['falls_total']} so với "
+                           f"{o['falls_detected']}/{o['falls_total']})")
         if not ok_f:
             reasons.append(f"Báo nhầm trên tập giữ riêng tăng {n['adl_alarms'] - o['adl_alarms']} video")
     else:
@@ -285,6 +367,15 @@ def _finish(db: Session, job: RetrainJob):
     prod_ref = drift.reference_path(base.package_path) if base else None
     if prod_ref and prod_ref.exists() and not (dst / "drift_reference.json").exists():
         shutil.copyfile(prod_ref, dst / "drift_reference.json")   # cùng miền dữ liệu huấn luyện gốc
+    # mô hình đang chạy: kernel bỏ qua khi đã có kết quả từ job trước → điền lại (báo cáo job này cũng là bộ đệm cho job sau)
+    h = report.setdefault("holdout_confirm_1_5", {})
+    cached = (job.report or {}).get("old_holdout_cached")
+    if not h.get("old") and cached:
+        h["old"] = cached
+        report["holdout_old_source"] = "cache"
+    # mô hình đang chạy là bản tái huấn luyện → VAL PR-AUC cũ lấy từ chính phiên bản đó (cùng cách đo, seed 7)
+    if base and base.experiment != (report.get("old") or {}).get("experiment") and (base.metrics or {}).get("val_pr_auc") is not None:
+        report["old"] = {"experiment": base.experiment, "val_pr_auc": float(base.metrics["val_pr_auc"]), "source": f"v{base.version}"}
     g = gate(report)
     info = registry.read_package(dst)
     version = (db.scalar(select(func.max(ModelVersion.version))) or 0) + 1
@@ -336,33 +427,41 @@ def promote(db: Session, job: RetrainJob, user: User, force: bool = False):
 
 
 def auto_check():
-    """Continuous training: gọi định kỳ từ tác vụ nền. Đủ `retrain_auto_min_hard` mẫu khó (báo nhầm + bỏ sót) mới từ
-    job trước và đã qua thời gian nghỉ → tự bắt đầu job chính sách "hard". Khi đang có drift kéo dài (sự kiện vận hành
-    "drift" đang mở) thì chỉ cần `retrain_drift_min_hard` mẫu khó. Drift mà chưa có mẫu khó → không huấn luyện
-    (không có nhãn mới), sự kiện drift đã báo quản trị viên. Mô hình mới vẫn phải qua cổng chất lượng và
-    chờ quản trị viên triển khai (không tự đưa lên production)."""
-    from datetime import timedelta
+    """Gọi định kỳ từ tác vụ nền (và ngay sau mỗi lần người dùng đánh giá / báo bỏ sót).
+
+    Đủ ngưỡng phản hồi mới (té ngã thật + báo nhầm + bỏ sót, kể từ job trước; quản trị viên đặt trên web):
+      - bật tự động → tự bắt đầu job, báo quản trị viên;
+      - tắt tự động → mở sự cố "retrain_ready" (một lần, kèm thông báo đẩy) để quản trị viên bấm khi muốn.
+    Mô hình mới vẫn phải qua cổng chất lượng và chờ quản trị viên triển khai (không tự đưa lên production)."""
     s = get_settings()
-    if not (s.retrain_enabled and s.retrain_auto):
+    if not s.retrain_enabled:
         return None
+    from . import ops
     with SessionLocal() as db:
         if db.scalars(select(RetrainJob).where(RetrainJob.status.in_(ACTIVE))).first():
             return None
-        last = db.scalars(select(RetrainJob).order_by(RetrainJob.id.desc())).first()
-        if last is not None and last.created_at.replace(tzinfo=None) > (utcnow() - timedelta(hours=s.retrain_auto_cooldown_hours)).replace(tzinfo=None):
+        cfg = get_config()
+        n, need = len(new_feedback(db)), cfg["min_feedback"]
+        if n < need:
+            ops.resolve(db, "retrain_ready", f"Chưa đủ phản hồi mới ({n}/{need})")   # vd. quản trị viên nâng ngưỡng
             return None
-        from . import ops
-        n = summary(db)["auto"]["hard_since_last"]
-        if n >= s.retrain_auto_min_hard:
-            reason = f"Tự động: {n} mẫu khó mới (báo nhầm + bỏ sót) ≥ ngưỡng {s.retrain_auto_min_hard}"
-        elif s.retrain_drift_trigger and n >= s.retrain_drift_min_hard and ops.open_event(db, "drift") is not None:
-            # drift kéo dài: dữ liệu đã khác lúc huấn luyện → không chờ đủ retrain_auto_min_hard mẫu khó
-            reason = (f"Tự động: drift dữ liệu đầu vào kéo dài và có {n} mẫu khó mới ≥ ngưỡng khi drift "
-                      f"{s.retrain_drift_min_hard}")
-        else:
+        if not cfg["auto_enabled"]:
+            ops.retrain_ready(db, n, need)
             return None
+        reason = f"Tự động: {n} phản hồi mới ≥ ngưỡng {need}"
         log.info(reason)
-        job = start_job(db, None, "hard", reason)
+        try:
+            job = start_job(db, None, reason)
+        except ValueError:          # job khác vừa bắt đầu
+            return None
         ops.retrain_started(db, job, reason)
         return job.id
+
+
+def check_after_feedback():
+    """Gắn vào BackgroundTasks của API sau khi có phản hồi mới: kiểm tra ngưỡng ngay, không chờ vòng nền 2 phút."""
+    try:
+        auto_check()
+    except Exception:
+        log.exception("kiểm tra tái huấn luyện sau phản hồi lỗi")
 

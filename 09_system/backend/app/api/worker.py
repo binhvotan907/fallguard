@@ -2,7 +2,7 @@
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -88,7 +88,7 @@ async def alert_snapshot(key: str, file: UploadFile = File(...), db: Session = D
 
 
 @router.post("/alerts/{key}/clip", status_code=204)
-async def alert_clip(key: str, file: UploadFile = File(...), db: Session = Depends(get_db)):
+async def alert_clip(key: str, background: BackgroundTasks, file: UploadFile = File(...), db: Session = Depends(get_db)):
     """clip JSON: keypoint mọi người trong khoảng [onset − 10 s, xác nhận + 5 s] - dùng phát lại và làm dữ liệu tái huấn luyện."""
     a = db.scalars(select(Alert).where(Alert.key == key)).first()
     if a is None:
@@ -96,6 +96,9 @@ async def alert_clip(key: str, file: UploadFile = File(...), db: Session = Depen
     a.clip_path = _save("clips", a, await file.read(), "json")
     db.commit()
     alert_svc.publish(a, "alert.updated")
+    if a.verdict is not None:       # đánh giá / báo bỏ sót có trước clip → giờ mới thành phản hồi dùng được
+        from ..services import retrain
+        background.add_task(retrain.check_after_feedback)
 
 
 @router.post("/cameras/{camera_id}/frame", status_code=204)

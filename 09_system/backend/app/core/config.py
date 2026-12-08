@@ -52,20 +52,13 @@ class Settings(BaseSettings):
     retrain_feedback_dataset: str = "fallguard-feedback"
     retrain_production_dataset: str = "fallguard-production-model"
     retrain_holdout_exclude: str = "8,11,13,15,17"   # người UP-Fall dùng làm luồng phản hồi mô phỏng → bỏ khỏi test ngoài
-    retrain_min_feedback: int = 20
-    retrain_gate_val_drop: float = 0.01      # VAL PR-AUC được phép giảm tối đa
-    retrain_gate_recall_drop: float = 0.01   # tỉ lệ phát hiện ngã trên tập giữ riêng được phép giảm tối đa
     retrain_poll_seconds: int = 120
-    retrain_gpu: bool = True                 # kernel trên GPU T4 (CPU ~3 giờ)
+    retrain_gpu: bool = False                # kernel chạy CPU: bước lâu nhất (chấm tập giữ riêng) vốn chạy CPU, máy CPU của Kaggle được cấp ngay còn hàng chờ GPU có thể kẹt nhiều giờ
     retrain_workdir: Path = BACKEND_DIR / "data" / "retrain"
-    # continuous training: tự bắt đầu job (chính sách mẫu khó) khi có đủ báo nhầm + bỏ sót mới (mặc định tắt)
-    retrain_auto: bool = False
-    retrain_auto_min_hard: int = 20
-    retrain_auto_cooldown_hours: int = 24
-    # drift kéo dài + đã có ít mẫu khó → tái huấn luyện sớm hơn (ngưỡng thấp hơn retrain_auto_min_hard).
-    # Drift mà chưa có phản hồi nào thì KHÔNG huấn luyện (không có nhãn mới) - chỉ báo quản trị viên.
-    retrain_drift_trigger: bool = True
-    retrain_drift_min_hard: int = 5
+    # Giá trị MẶC ĐỊNH của cấu hình tái huấn luyện; quản trị viên đổi trên trang Tái huấn luyện (lưu ở
+    # <media_dir>/retrain_config.json, có hiệu lực ngay, không cần khởi động lại).
+    retrain_auto: bool = False               # tự bắt đầu job khi đủ phản hồi mới
+    retrain_auto_min_feedback: int = 20      # số phản hồi mới (té ngã thật + báo nhầm + bỏ sót) kể từ job trước
     # cảnh báo vận hành cho quản trị viên (bảng ops_events, realtime web, thông báo đẩy)
     ops_enabled: bool = True
     ops_push: bool = True

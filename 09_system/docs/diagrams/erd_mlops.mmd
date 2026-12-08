@@ -1,0 +1,103 @@
+erDiagram
+    model_versions {
+        int id PK
+        string name
+        int version
+        string experiment
+        string algorithm
+        string package_path
+        string stage
+        float threshold
+        json metrics
+        json params
+        text description
+        string mlflow_run_id
+        datetime created_at
+        datetime promoted_at
+    }
+    retrain_jobs {
+        int id PK
+        string status
+        int created_by_id FK
+        datetime created_at
+        datetime started_at
+        datetime finished_at
+        int base_version_id FK
+        int candidate_version_id FK
+        int n_feedback
+        string external_ref
+        json report
+        text log
+    }
+    ops_events {
+        int id PK
+        datetime at
+        string key
+        string kind
+        string severity
+        string title
+        text message
+        int camera_id FK
+        json data
+        datetime resolved_at
+        string resolved_note
+    }
+    video_tests {
+        int id PK
+        string name
+        text note
+        string label
+        string status
+        float progress
+        string file_path
+        string dets_path
+        int size_bytes
+        float duration_s
+        json settings
+        json result
+        string model_version
+        text error
+        int created_by_id FK
+        datetime created_at
+        datetime started_at
+        datetime finished_at
+    }
+    cameras {
+        int id PK
+        string name
+        string location
+        string source_url
+        bool enabled
+        bool privacy_mode
+        float threshold
+        float confirm_seconds
+        string confirm_rule
+        text note
+        string status
+        string status_message
+        datetime last_heartbeat_at
+        float fps
+        string model_version
+        int created_by_id FK
+        datetime created_at
+        datetime updated_at
+    }
+    users {
+        int id PK
+        string email
+        string full_name
+        string phone
+        string hashed_password
+        string role
+        bool is_active
+        bool notify_push
+        bool notify_suspected
+        datetime created_at
+        datetime last_login_at
+    }
+    users ||--o{ retrain_jobs : "created_by_id"
+    model_versions ||--o{ retrain_jobs : "base_version_id"
+    model_versions ||--o{ retrain_jobs : "candidate_version_id"
+    cameras ||--o{ ops_events : "camera_id"
+    users ||--o{ video_tests : "created_by_id"
+    users ||--o{ cameras : "created_by_id"

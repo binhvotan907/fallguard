@@ -4,7 +4,8 @@ Khác với cảnh báo té ngã (gửi người chăm sóc), đây là sự c�
   - camera_offline / camera_error : worker không gửi heartbeat → camera đó KHÔNG được giám sát (nghiêm trọng)
   - drift                         : dữ liệu đầu vào khác dữ liệu huấn luyện kéo dài ≥ `drift_sustain_minutes`
   - mlflow_down                   : mất kết nối MLflow (phát hiện té ngã vẫn chạy, chỉ dừng đồng bộ registry / ghi run)
-  - retrain_*                     : tự kích hoạt tái huấn luyện, kết quả cổng chất lượng, job lỗi
+  - retrain_*                     : tự kích hoạt tái huấn luyện, kết quả cổng chất lượng, job lỗi;
+                                    retrain_ready: tắt tự động mà đã đủ ngưỡng phản hồi mới
   - model_degraded                : sau khi đổi mô hình production, báo nhầm / bỏ sót khi chạy thật xấu đi rõ rệt so với
                                     phiên bản trước (từ phản hồi người dùng) → gợi ý quay lại phiên bản trước
 
@@ -227,6 +228,14 @@ def retrain_result(db: Session, job, status: str, msg: str | None):
              "failed": f"Job tái huấn luyện #{job.id} lỗi"}[status]
     raise_event(db, None, f"retrain_{status}", "info" if status == "passed" else "warning", title, msg,
                 data={"job_id": job.id}, push=True)
+
+
+def retrain_ready(db: Session, n: int, need: int):
+    """Tắt tự động mà đã đủ ngưỡng: báo một lần (giữ mở tới khi có job mới hoặc quản trị viên nâng ngưỡng)."""
+    raise_event(db, "retrain_ready", "retrain_ready", "info", f"Đã đủ {n} phản hồi mới - có thể tái huấn luyện",
+                f"Số phản hồi mới kể từ lần tái huấn luyện trước ({n}) đã đạt ngưỡng {need}. "
+                "Vào trang Tái huấn luyện để bắt đầu, hoặc bật tự động tái huấn luyện.",
+                data={"new_feedback": n, "threshold": need}, push=True)
 
 
 def retrain_started(db: Session, job, reason: str):

@@ -62,6 +62,8 @@ def render(img, people, privacy: bool, dets=None):
         if not pp.get("seen") or pp.get("row") is None:
             continue
         sm = pp["out"].get("smooth", np.nan)
+        if (pp.get("fallen") or pp.get("pending")) and pp.get("peak") is not None and np.isfinite(pp["peak"]):
+            sm = pp["peak"]                                  # đang báo ngã: xác suất cao nhất của cú ngã
         if pp.get("fallen"):
             color, tag = RED, "TE NGA"
         elif pp.get("pending"):

@@ -44,15 +44,11 @@ def test_missed_and_feedback_export(client, admin):
     s = client.get("/api/retrain/summary", headers=admin).json()
     assert {k: s["all"][k] - base[k] for k in base} == {"total": 3, "true_fall": 1, "false_alarm": 1, "missed": 1}
 
-    zh = client.get("/api/retrain/export.zip", headers=admin)          # mặc định: chỉ mẫu khó (báo nhầm + bỏ sót)
-    with zipfile.ZipFile(io.BytesIO(zh.content)) as zf:
-        hard = [r for r in csv.DictReader(io.StringIO(zf.read("feedback_labels.csv").decode("utf-8"))) if int(r["camera_id"]) == cam["id"]]
-    assert sorted(r["source"] + r["label"] for r in hard) == ["alertadl", "missedfall"]
-    z = client.get("/api/retrain/export.zip", headers=admin, params={"policy": "all"})
+    z = client.get("/api/retrain/export.zip", headers=admin)          # mọi phản hồi: té ngã thật, báo nhầm, bỏ sót
     assert z.status_code == 200
     with zipfile.ZipFile(io.BytesIO(z.content)) as zf:
         rows = list(csv.DictReader(io.StringIO(zf.read("feedback_labels.csv").decode("utf-8"))))
-        assert len(rows) == base["total"] + 3 and all(r["clip_file"] in zf.namelist() for r in rows)
+        assert len(rows) == base["total"] + 3 and all(f"clips/{r['clip_file']}" in zf.namelist() for r in rows)   # clip nằm trong clips/ (nén 1 lần khi tải lên Kaggle)
         rows = [r for r in rows if int(r["camera_id"]) == cam["id"]]
     by = {r["source"] + r["label"]: r for r in rows}
     assert float(by["alertfall"]["fall_start_t"]) == 11.0 and float(by["alertfall"]["fall_end_t"]) == 12.5
@@ -61,14 +57,18 @@ def test_missed_and_feedback_export(client, admin):
 
 
 def test_gate():
-    old = {"falls_total": 100, "falls_detected": 90, "adl_total": 200, "adl_alarms": 10}
-    rep = {"old": {"val_pr_auc": 0.72}, "new": {"val_pr_auc": 0.715}, "holdout_confirm_1_5": {"old": old, "new": {**old, "falls_detected": 91}}}
+    """Cổng chặt: VAL PR-AUC phải cao hơn; số cú ngã phát hiện không giảm; số video sinh hoạt bị báo không tăng."""
+    old = {"falls_total": 207, "falls_detected": 195, "adl_total": 248, "adl_alarms": 20}
+    rep = {"old": {"val_pr_auc": 0.7186}, "new": {"val_pr_auc": 0.7191}, "holdout_confirm_1_5": {"old": old, "new": {**old, "adl_alarms": 14}}}
     assert retrain.gate(rep)["passed"]
-    rep["new"]["val_pr_auc"] = 0.69
+    rep["new"]["val_pr_auc"] = 0.7186                                    # bằng cũng không qua
     g = retrain.gate(rep)
     assert not g["passed"] and "VAL PR-AUC" in g["reasons"][0]
-    rep["new"]["val_pr_auc"] = 0.73
-    rep["holdout_confirm_1_5"]["new"]["adl_alarms"] = 14
+    rep["new"]["val_pr_auc"] = 0.7216
+    rep["holdout_confirm_1_5"]["new"]["falls_detected"] = 194            # mất 1 cú ngã → chặn
+    g = retrain.gate(rep)
+    assert not g["passed"] and "Phát hiện ngã" in g["reasons"][0]
+    rep["holdout_confirm_1_5"]["new"].update(falls_detected=196, adl_alarms=21)   # báo nhầm tăng → chặn
     assert not retrain.gate(rep)["passed"]
     assert not retrain.gate({})["passed"]
 

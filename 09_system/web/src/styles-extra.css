@@ -145,6 +145,15 @@
 .pipe-icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 16px; background: var(--surface-3); color: var(--faint); margin-bottom: 10px; }
 .pipe-title { font-weight: 600; font-size: 13.5px; }
 .pipe-desc { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 2px; }
+/* trang Tái huấn luyện: tiến độ phản hồi mới + cấu hình (tự động, ngưỡng, chế độ nhanh) */
+.retrain-cfg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; margin-top: 16px; }
+.retrain-progress, .retrain-settings { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); padding: 14px 16px; }
+.retrain-progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.retrain-progress-head .mono { font-size: 18px; font-weight: 700; white-space: nowrap; }
+.retrain-settings { display: flex; flex-direction: column; gap: 12px; }
+.retrain-setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.retrain-setting + .retrain-setting { border-top: 1px dashed var(--border); padding-top: 12px; }
+@media (max-width: 900px) { .retrain-cfg { grid-template-columns: 1fr; } .retrain-setting { flex-wrap: wrap; } }
 .pipe-step.done .pipe-icon { background: var(--success-soft); color: var(--success); }
 .pipe-step.done::after { background: var(--success); }
 .pipe-step.current { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent); }

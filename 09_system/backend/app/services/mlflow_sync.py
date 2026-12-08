@@ -380,7 +380,8 @@ def _log_retrain(db, c, job_id: int):
     base = db.get(ModelVersion, job.base_version_id) if job.base_version_id else None
     params.update({"base_model": f"v{base.version} {base.experiment}" if base else None, "kaggle_kernel": job.external_ref,
                    "gpu": s.retrain_gpu, "holdout_exclude": s.retrain_holdout_exclude,
-                   "gate_val_drop": s.retrain_gate_val_drop, "gate_recall_drop": s.retrain_gate_recall_drop})
+                   "fast_mode": (job.report or {}).get("fast"),
+                   "gate": "VAL PR-AUC > cũ; phát hiện ngã giữ riêng >= cũ; báo nhầm giữ riêng <= cũ"})
     log_run_data(c, r.info.run_id, params, metrics, tags)
     wd = s.retrain_workdir / f"job_{job.id:04d}"
     for sub, dest in (("output", "kaggle_output"), ("feedback", "feedback")):

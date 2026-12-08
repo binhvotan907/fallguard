@@ -24,6 +24,51 @@ from .render import jpeg, render
 
 log = logging.getLogger("worker.camera")
 
+class FileAsCamera:
+    """File video phát như camera thật: luồng riêng đọc file đúng tốc độ gốc và giữ khung mới nhất.
+    Luồng phân tích lấy khung mới nhất (bỏ khung khi chậm, như camera thật), luồng xem trực tiếp gửi hình mượt
+    không phải chờ YOLO + mô hình. Hết file: read() trả ok = False."""
+
+    is_file = True
+    threaded = True
+
+    def __init__(self, source: str):
+        import cv2
+        self.cap = cv2.VideoCapture(source)
+        if not self.cap.isOpened():
+            raise RuntimeError(f"Không mở được nguồn video: {source}")
+        self.src_fps = self.cap.get(cv2.CAP_PROP_FPS) or 30.0
+        self.frame, self.idx, self.ok = None, -1, True
+        self.lock = threading.Lock()
+        threading.Thread(target=self._loop, daemon=True, name="file-reader").start()
+
+    def _loop(self):
+        t0 = time.perf_counter()
+        while self.ok:
+            ok, f = self.cap.read()
+            if not ok:
+                with self.lock:
+                    self.ok = False
+                break
+            with self.lock:
+                self.frame, self.idx = f, self.idx + 1
+            wait = t0 + (self.idx + 1) / self.src_fps - time.perf_counter()
+            if wait > 0:
+                time.sleep(wait)
+
+    def read(self):
+        with self.lock:
+            if self.frame is None:
+                return (self.ok, None, 0.0, -1) if self.ok else (False, None, 0.0, self.idx)
+            if not self.ok:
+                return False, None, self.idx / self.src_fps, self.idx
+            return True, self.frame.copy(), self.idx / self.src_fps, self.idx
+
+    def release(self):
+        self.ok = False
+        self.cap.release()
+
+
 class DetsReplay:
     """Camera mô phỏng: phát lại keypoint đã lưu bằng `live_demo.py --save-dets` (source_url = "replay:<đường dẫn .pkl>").
     Không cần camera / YOLO - dùng để demo và kiểm thử toàn hệ thống. speed > 1: phát nhanh hơn thời gian thật."""
@@ -98,8 +143,10 @@ class CameraRunner(threading.Thread):
     def run(self):
         while not self._halt.is_set():
             try:
-                self._run()
+                ended = self._run()
                 if not self.loop_files:
+                    if ended:
+                        self._idle_after_file()
                     break
             except CameraLost as e:                 # mất tín hiệu: báo lên web rồi mở lại camera (mô hình đã nạp sẵn, mở lại nhanh)
                 log.warning("camera %s: %s", self.cid, e)
@@ -113,6 +160,20 @@ class CameraRunner(threading.Thread):
     def _hb(self, status: str, message: str | None = None, **metrics) -> dict:
         return self.api.heartbeat({"camera_id": self.cid, "status": status, "message": message,
                                    "model_version": self.model_cfg["label"], **metrics})
+
+    def _idle_after_file(self):
+        """Nguồn là file, không --loop-files: phát hết thì dừng, nhưng vẫn gửi heartbeat để camera không bị coi là mất kết
+        nối (tránh sự cố "Camera mất kết nối") và vẫn nhận lệnh "báo bỏ sót" cho các cú ngã cuối (bộ đệm keypoint 90 s).
+        Tắt rồi bật lại camera trên web, hoặc chạy lại worker, để phát lại từ đầu."""
+        log.info("camera %s: đã phát hết video - dừng phát", self.cid)
+        while not self._halt.is_set():
+            try:
+                res = self._hb("online", "Đã phát hết video. Tắt rồi bật lại camera để phát lại")
+                for c in res.get("commands", []):
+                    self._command(c)
+            except Exception:
+                log.exception("camera %s: heartbeat sau khi phát hết video lỗi", self.cid)
+            self._halt.wait(HEARTBEAT_S)
 
     def _build(self):
         self._hb("starting", "Đang nạp mô hình")
@@ -129,7 +190,9 @@ class CameraRunner(threading.Thread):
         pose = PoseExtractor(self.pose_model, imgsz=self.imgsz, device=None if "openvino" in self.pose_model else "cpu")
         self._hb("starting", "Đang mở camera")
         reader = LatestFrameReader(src)
-        reader.realtime = True          # file video chạy như camera thật
+        if reader.is_file:              # file video chạy như camera thật (đọc ở luồng riêng, xem trực tiếp mượt)
+            reader.release()
+            reader = FileAsCamera(src)
         return det, multi, pose, reader
 
     def _run(self):
@@ -140,12 +203,13 @@ class CameraRunner(threading.Thread):
         self.pending, self.open = {}, {}            # track id → key cảnh báo (đang chờ xác nhận / đã ngã)
         self.viewers, self.last_people, self.last_dets = 0, [], np.zeros((0, 56), np.float32)
         preview_stop = threading.Event()
-        if not reader.is_file:                      # camera thật: luồng xem trực tiếp riêng (không chờ mô hình)
+        if not reader.is_file or getattr(reader, "threaded", False):   # luồng xem trực tiếp riêng (không chờ mô hình)
             threading.Thread(target=self._preview_loop, args=(reader, preview_stop), daemon=True,
                              name=f"preview-{self.cid}").start()
         self.buffer = deque()                       # (t, dets) 20 s gần nhất cho clip keypoint
         self.clip_jobs = []
         self.preds, self.feats = [], []
+        self.prob_hist, self.alert_peak = {}, {}     # track id → (t, xác suất) gần đây; xác suất cao nhất của cú ngã đang báo
         self.sec, self.sec_acc = None, None
         m = {"n": 0, "pose": 0.0, "model": 0.0, "people": 0.0, "kp": [], "t": time.perf_counter()}
         viewers, last_live, last_hb, last_flush = 0, 0.0, 0.0, time.perf_counter()
@@ -156,7 +220,7 @@ class CameraRunner(threading.Thread):
                 ok, frame, ts, idx = reader.read()
                 if not ok or idx == last_idx:
                     if not ok and reader.is_file:
-                        return                       # hết file (vòng ngoài mở lại nếu --loop-files)
+                        return True                  # hết file (vòng ngoài mở lại nếu --loop-files)
                     if not reader.is_file and time.perf_counter() - last_frame_t > LOST_S:
                         # camera mạng (DroidCam, RTSP) rớt dù chỉ một lần thì OpenCV không tự đọc tiếp → thoát để run() mở lại;
                         # không có nhánh này worker im lặng mãi, web chỉ thấy "Mất kết nối"
@@ -192,7 +256,7 @@ class CameraRunner(threading.Thread):
                     m["kp"].append(float(np.mean(dets[:, 7::3])))
 
                 now = time.perf_counter()
-                if reader.is_file and viewers > 0 and now - last_live >= 1 / LIVE_FPS and not self._live_busy:
+                if reader.is_file and not getattr(reader, "threaded", False) and viewers > 0 and now - last_live >= 1 / LIVE_FPS                         and not self._live_busy:
                     last_live, self._live_busy = now, True
                     vis = render(img, people, bool(self.cam.get("privacy_mode", True)), dets)
                     self.pool.submit(self._send_live, vis)
@@ -244,6 +308,14 @@ class CameraRunner(threading.Thread):
         self.api.send("POST", "/api/worker/alerts", critical=True, json=body)
         log.info("camera %s: %s %s (người #%s)", self.cid, kind, key, track_id)
 
+    def _peak(self, tid, onset: float, now_prob: float) -> float:
+        """Xác suất cao nhất của người này từ 1 s trước lúc bắt đầu ngã. Lúc xác nhận (sau khi chờ xác nhận tư thế) người đã
+        nằm yên nên xác suất tức thời thường rất thấp - không phản ánh độ tin cậy của cú ngã."""
+        vals = [p for tt, p in self.prob_hist.get(tid, ()) if tt >= onset - 1.0]
+        if np.isfinite(now_prob):
+            vals.append(float(now_prob))
+        return max(vals) if vals else float("nan")
+
     def _events(self, people, img, t):
         multi = self.multi
         listed = set()
@@ -251,15 +323,21 @@ class CameraRunner(threading.Thread):
             tid = pp["id"]
             listed.add(tid)
             prob = pp["out"].get("smooth", np.nan) if pp.get("out") else np.nan
+            hist = self.prob_hist.setdefault(tid, deque(maxlen=200))
+            if np.isfinite(prob):
+                hist.append((t, float(prob)))
             st = multi.people.get(tid)
             if pp.get("pending") and tid not in self.pending and st and st["pending"]:
                 key = uuid.uuid4().hex[:16]
                 self.pending[tid] = key
                 onset = st["pending"][0]["onset"] / FPS
-                self._post_event(key, "suspected", onset, tid, onset, prob)
+                self.alert_peak[tid] = self._peak(tid, onset, prob)
+                self._post_event(key, "suspected", onset, tid, onset, self.alert_peak[tid])
             for alert_tick, onset_tick in pp.get("new_alerts", []):
                 key = self.pending.pop(tid, None) or uuid.uuid4().hex[:16]
-                self._post_event(key, "confirmed", alert_tick / FPS, tid, onset_tick / FPS, prob)
+                self.alert_peak[tid] = max(self.alert_peak.get(tid, 0.0), self._peak(tid, onset_tick / FPS, prob))
+                pp["peak"] = self.alert_peak[tid]
+                self._post_event(key, "confirmed", alert_tick / FPS, tid, onset_tick / FPS, self.alert_peak[tid])
                 self.open[tid] = key
                 snap = render(img, people, bool(self.cam.get("privacy_mode", True)), self.buffer[-1][1] if self.buffer else None)
                 self.api.send("POST", f"/api/worker/alerts/{key}/snapshot",
@@ -268,8 +346,12 @@ class CameraRunner(threading.Thread):
                                        "confirm": alert_tick / FPS, "track_id": tid})
             if tid in self.pending and not pp.get("pending") and not pp.get("new_alerts"):
                 self._post_event(self.pending.pop(tid), "cancelled", t, tid)
+                self.alert_peak.pop(tid, None)
             if pp.get("cleared") and tid in self.open:
                 self._post_event(self.open.pop(tid), "cleared", t, tid)
+                self.alert_peak.pop(tid, None)
+            if (pp.get("fallen") or pp.get("pending")) and tid in self.alert_peak:
+                pp["peak"] = self.alert_peak[tid]          # khung hình hiển thị xác suất cao nhất của cú ngã, không phải lúc đã nằm yên
         for tid in [k for k in self.pending if k not in listed]:   # track biến mất khi chưa xác nhận
             self._post_event(self.pending.pop(tid), "cancelled", t, tid)
         # tracker đổi ID của người đã ngã → chuyển key sang ID mới (fallcore đã chuyển trạng thái "đã ngã")

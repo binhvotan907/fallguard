@@ -99,7 +99,9 @@ async def loop():
             if n % max(1, get_settings().retrain_poll_seconds // 5) == 0:   # job tái huấn luyện đang chạy trên Kaggle
                 from . import retrain
                 await asyncio.to_thread(retrain.poll_once)
-                await asyncio.to_thread(retrain.auto_check)     # continuous training (nếu bật FG_RETRAIN_AUTO)
+            if n % 6 == 0:            # ~ mỗi 30 s: đủ ngưỡng phản hồi mới → tự tái huấn luyện / báo quản trị viên
+                from . import retrain
+                await asyncio.to_thread(retrain.auto_check)
             if n % max(1, get_settings().mlflow_sync_seconds // 5) == 0:     # đồng bộ registry với MLflow (nếu bật)
                 from . import mlflow_sync
                 mlflow_sync.submit("sync")

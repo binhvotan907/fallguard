@@ -1,9 +1,8 @@
 """Ghi lịch sử thực nghiệm của khóa luận (04_results) vào MLflow Tracking.
 
 Mỗi nhóm thí nghiệm → một experiment, mỗi dòng của experiments_log*.csv → một run (thời điểm chạy gốc, tham số cấu hình,
-mọi chỉ số VAL / OOF / hậu xử lý, file kết quả nhỏ của thí nghiệm làm artifact). Hai job tái huấn luyện mô phỏng
-(04_results/16_retrain) → experiment "FallGuard - Tái huấn luyện" kèm mô hình ứng viên (pyfunc, không đăng ký registry
-vì chúng nằm trong CSDL mô phỏng). Chạy lại nhiều lần không tạo trùng (khóa: tag fallguard.key).
+mọi chỉ số VAL / OOF / hậu xử lý, file kết quả nhỏ của thí nghiệm làm artifact). Job tái huấn luyện do backend tự ghi
+(mlflow_sync), script này không ghi. Chạy lại nhiều lần không tạo trùng (khóa: tag fallguard.key).
 
     python 09_system/mlops/mlflow/backfill.py --tracking-uri http://localhost:5000
 
@@ -135,37 +134,6 @@ def backfill_groups(c):
     return n_new
 
 
-def backfill_retrain(c):
-    exp = ms.experiment_id(c, ms.EXP_RETRAIN, "Mỗi run = một job tái huấn luyện từ phản hồi người dùng (kernel Kaggle kltn-10-retrain).")
-    have = existing_keys(c, exp)
-    sys.path.insert(0, str(SYSTEM / "backend"))
-    from app.services.retrain import gate   # cổng chất lượng của hệ thống (cùng ngưỡng mặc định)
-    jobs = [("job2_tat_ca_phan_hoi", 2, "all", "retrain_job0002"), ("job3_mau_kho", 3, "hard", "retrain_job0003")]
-    for folder, job_id, policy, pkg in jobs:
-        key = f"16_retrain/{folder}"
-        if key in have:
-            continue
-        d = RES / "16_retrain" / folder
-        rep = json.loads((d / "retrain_report.json").read_text(encoding="utf-8"))
-        labels = list(csv.DictReader(open(d / "feedback_labels.csv", encoding="utf-8")))
-        export = {"n": len(labels), "fall": sum(r["label"] == "fall" for r in labels), "adl": sum(r["label"] == "adl" for r in labels),
-                  "missed": sum(r["source"] == "missed" for r in labels)}
-        params, metrics, tags = ms.retrain_run_data({"policy": policy, "kaggle": rep, "gate": gate(rep), "export": export})
-        params.update({"base_model": "v5 M37_lag3_s7", "kaggle_kernel": "bnhvtn/kltn-10-retrain", "holdout_exclude": "8,11,13,15,17",
-                       "gpu": job_id == 3})
-        start = int((d / "kltn-10-retrain.log").stat().st_mtime * 1000) if (d / "kltn-10-retrain.log").exists() else None
-        r = c.create_run(exp, run_name=f"retrain-job-{job_id} (mô phỏng 07/11)", start_time=start,
-                         tags={"fallguard.key": key, "fallguard.retrain_job": str(job_id), "fallguard.source": "04_results/16_retrain",
-                               "simulation": "UP-Fall nhóm A (người 8, 11, 13, 15, 17), người chăm sóc ảo", ms.TAG_EXP: pkg, **tags})
-        ms.log_run_data(c, r.info.run_id, params, metrics, ts_ms=start)
-        log_small_files(c, r.info.run_id, d, "results")
-        c.set_terminated(r.info.run_id, end_time=start)
-        pkg_dir = KLTN / "05_models" / "candidates" / pkg
-        if (pkg_dir / "deploy_config.json").exists():
-            ms.log_package_model(c, r.info.run_id, pkg_dir)
-        print(f"  retrain job {job_id}: gate {tags['gate']}")
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tracking-uri", default=os.environ.get("FG_MLFLOW_TRACKING_URI", "http://localhost:5000"))
@@ -176,7 +144,6 @@ def main():
     c = ms._client()
     print("MLflow:", a.tracking_uri)
     n = backfill_groups(c)
-    backfill_retrain(c)
     print(f"Xong: {n} run thí nghiệm mới.")
 
 

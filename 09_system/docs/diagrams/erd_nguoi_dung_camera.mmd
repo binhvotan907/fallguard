@@ -1,0 +1,72 @@
+erDiagram
+    users {
+        int id PK
+        string email
+        string full_name
+        string phone
+        string hashed_password
+        string role
+        bool is_active
+        bool notify_push
+        bool notify_suspected
+        datetime created_at
+        datetime last_login_at
+    }
+    camera_assignments {
+        int user_id PK
+        int camera_id PK
+    }
+    cameras {
+        int id PK
+        string name
+        string location
+        string source_url
+        bool enabled
+        bool privacy_mode
+        float threshold
+        float confirm_seconds
+        string confirm_rule
+        text note
+        string status
+        string status_message
+        datetime last_heartbeat_at
+        float fps
+        string model_version
+        int created_by_id FK
+        datetime created_at
+        datetime updated_at
+    }
+    invites {
+        int id PK
+        string code
+        json camera_ids
+        string note
+        int max_uses
+        int uses
+        bool revoked
+        datetime expires_at
+        int created_by_id FK
+        datetime created_at
+    }
+    push_tokens {
+        int id PK
+        int user_id FK
+        string token
+        string platform
+        string device_name
+        datetime created_at
+    }
+    audit_logs {
+        int id PK
+        datetime at
+        int user_id FK
+        string action
+        string target
+        json detail
+    }
+    users ||--o{ camera_assignments : "user_id"
+    cameras ||--o{ camera_assignments : "camera_id"
+    users ||--o{ cameras : "created_by_id"
+    users ||--o{ invites : "created_by_id"
+    users ||--o{ push_tokens : "user_id"
+    users ||--o{ audit_logs : "user_id"

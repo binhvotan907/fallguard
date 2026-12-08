@@ -14,7 +14,7 @@ const KP_CONF = 0.15
 const ok = (p: { x: number; y: number; c: number }) => p.c >= KP_CONF && !(p.x < 1 && p.y < 1)
 
 /** Phát lại khung xương quanh thời điểm ngã (dữ liệu keypoint, không có ảnh - bảo vệ riêng tư). */
-export function SkeletonPlayer({ alertId, height = 360 }: { alertId: number; height?: number }) {
+export function SkeletonPlayer({ alertId, height = 360, caption = true }: { alertId: number; height?: number; caption?: boolean }) {
   const { data: clip, isLoading, isError } = useQuery({
     queryKey: ['clip', alertId],
     queryFn: async () => (await api.get<SkeletonClip>(`/api/alerts/${alertId}/clip`)).data,
@@ -96,9 +96,10 @@ export function SkeletonPlayer({ alertId, height = 360 }: { alertId: number; hei
         <Button size="small" icon={<ReloadOutlined />} onClick={() => { setI(0); setPlaying(true) }} />
         <Slider className="player-slider" min={0} max={frames.length - 1} value={i} tooltip={{ formatter: (v) => `${(frames[v ?? 0].t - clip.onset_t).toFixed(1)} s` }}
           onChange={(v) => { setPlaying(false); setI(v) }} />
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          {t('Mốc 0 = lúc nghi ngã - xác nhận sau {s} s', { s: (clip.confirm_t - clip.onset_t).toFixed(1) })}
-        </Typography.Text>
+        {caption && (
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {t('Mốc 0 = lúc nghi ngã - xác nhận sau {s} s', { s: (clip.confirm_t - clip.onset_t).toFixed(1) })}
+          </Typography.Text>)}
       </div>
     </div>
   )

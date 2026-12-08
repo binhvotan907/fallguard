@@ -3,7 +3,7 @@ import io
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -13,6 +13,7 @@ from ..core.db import get_db
 from ..models import Alert, Camera, User
 from ..schemas import AlertDetail, AlertOut, MissedIn, NoteIn, Page, ResolveIn, VerdictIn
 from ..services import alerts as svc
+from ..services import retrain
 from .deps import get_current_user, visible_camera_ids
 
 router = APIRouter(prefix="/api/alerts", tags=["alerts"])
@@ -109,9 +110,10 @@ def resolve(alert_id: int, body: ResolveIn, db: Session = Depends(get_db), user:
 
 
 @router.post("/{alert_id}/verdict", response_model=AlertDetail)
-def verdict(alert_id: int, body: VerdictIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def verdict(alert_id: int, body: VerdictIn, background: BackgroundTasks, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     a = _get(alert_id, db, user)
     svc.set_verdict(db, a, user, body.verdict, body.note)
+    background.add_task(retrain.check_after_feedback)     # đủ ngưỡng phản hồi mới → tự tái huấn luyện / báo quản trị viên
     return svc.alert_out(svc.load_alert(db, a.id), detail=True)
 
 

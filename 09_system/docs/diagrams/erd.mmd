@@ -1,0 +1,85 @@
+erDiagram
+    alert_events {
+        int id PK
+        int alert_id FK
+        int user_id FK
+    }
+    alerts {
+        int id PK
+        int camera_id FK
+        int acknowledged_by_id FK
+        int resolved_by_id FK
+        int verdict_by_id FK
+    }
+    audit_logs {
+        int id PK
+        int user_id FK
+    }
+    camera_assignments {
+        int user_id PK
+        int camera_id PK
+    }
+    camera_metrics {
+        int id PK
+        int camera_id FK
+    }
+    cameras {
+        int id PK
+        int created_by_id FK
+    }
+    feature_samples {
+        int id PK
+        int camera_id FK
+    }
+    invites {
+        int id PK
+        int created_by_id FK
+    }
+    model_versions {
+        int id PK
+    }
+    ops_events {
+        int id PK
+        int camera_id FK
+    }
+    predictions {
+        int id PK
+        int camera_id FK
+    }
+    push_tokens {
+        int id PK
+        int user_id FK
+    }
+    retrain_jobs {
+        int id PK
+        int created_by_id FK
+        int base_version_id FK
+        int candidate_version_id FK
+    }
+    users {
+        int id PK
+    }
+    video_tests {
+        int id PK
+        int created_by_id FK
+    }
+    alerts ||--o{ alert_events : "alert_id"
+    users ||--o{ alert_events : "user_id"
+    cameras ||--o{ alerts : "camera_id"
+    users ||--o{ alerts : "acknowledged_by_id"
+    users ||--o{ alerts : "resolved_by_id"
+    users ||--o{ alerts : "verdict_by_id"
+    users ||--o{ audit_logs : "user_id"
+    users ||--o{ camera_assignments : "user_id"
+    cameras ||--o{ camera_assignments : "camera_id"
+    cameras ||--o{ camera_metrics : "camera_id"
+    users ||--o{ cameras : "created_by_id"
+    cameras ||--o{ feature_samples : "camera_id"
+    users ||--o{ invites : "created_by_id"
+    cameras ||--o{ ops_events : "camera_id"
+    cameras ||--o{ predictions : "camera_id"
+    users ||--o{ push_tokens : "user_id"
+    users ||--o{ retrain_jobs : "created_by_id"
+    model_versions ||--o{ retrain_jobs : "base_version_id"
+    model_versions ||--o{ retrain_jobs : "candidate_version_id"
+    users ||--o{ video_tests : "created_by_id"

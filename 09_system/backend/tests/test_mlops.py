@@ -4,8 +4,8 @@ from datetime import datetime, timedelta, timezone
 
 from app.core.config import get_settings
 from app.core.db import SessionLocal
-from app.models import AuditLog, RetrainJob
-from app.services import mlflow_sync, retrain
+from app.models import AuditLog, ModelVersion, OpsEvent, RetrainJob
+from app.services import mlflow_sync, ops, retrain
 
 from .conftest import WORKER
 
@@ -29,33 +29,58 @@ def test_metrics_mlops(client):
 
 
 def test_auto_retrain(client, admin, monkeypatch):
+    """Ngưỡng phản hồi mới do quản trị viên đặt; tắt tự động → báo "đủ phản hồi"; bật → tự bắt đầu job ngay."""
     s = get_settings()
-    cam = client.post("/api/cameras", headers=admin, json={"name": "Phòng CT", "source_url": "replay:x.pkl"}).json()
-    client.post("/api/worker/alerts", headers=WORKER, json={"key": "ct-false-01", "camera_id": cam["id"], "kind": "suspected",
-                                                            "at": ts(-30), "onset_at": ts(-30), "probability": 0.7})
-    clip = {"fps": 10, "onset_t": 5.0, "confirm_t": 6.5, "frames": []}
-    client.post("/api/worker/alerts/ct-false-01/clip", headers=WORKER, files={"file": ("c.json", json.dumps(clip).encode(), "application/json")})
-    aid = next(a["id"] for a in client.get("/api/alerts", headers=admin, params={"include_cancelled": True, "camera_id": cam["id"]}).json()["items"])
-    assert client.post(f"/api/alerts/{aid}/verdict", headers=admin, json={"verdict": "false_alarm"}).status_code == 200
-
-    auto = client.get("/api/retrain/summary", headers=admin).json()["auto"]
-    assert auto["enabled"] is False and auto["hard_since_last"] >= 1
-    assert retrain.auto_check() is None                     # mặc định tắt
-    monkeypatch.setattr(retrain, "_pipeline", lambda job_id: None)   # không gọi Kaggle
-    monkeypatch.setattr(s, "retrain_auto", True)
     monkeypatch.setattr(s, "retrain_enabled", True)
-    monkeypatch.setattr(s, "retrain_auto_min_hard", auto["hard_since_last"] + 1)
-    assert retrain.auto_check() is None                     # chưa đủ mẫu khó
-    monkeypatch.setattr(s, "retrain_auto_min_hard", auto["hard_since_last"])
-    job_id = retrain.auto_check()
-    assert job_id is not None
-    assert retrain.auto_check() is None                     # đang có job chạy
+    monkeypatch.setattr(retrain, "_pipeline", lambda job_id: None)   # không gọi Kaggle
+    cam = client.post("/api/cameras", headers=admin, json={"name": "Phòng CT", "source_url": "replay:x.pkl"}).json()
+    client.post("/api/worker/alerts", headers=WORKER, json={"key": "ct-true-01", "camera_id": cam["id"], "kind": "suspected",
+                                                            "at": ts(-30), "onset_at": ts(-30), "probability": 0.8})
+    clip = {"fps": 10, "onset_t": 5.0, "confirm_t": 6.5, "frames": []}
+    client.post("/api/worker/alerts/ct-true-01/clip", headers=WORKER, files={"file": ("c.json", json.dumps(clip).encode(), "application/json")})
+    aid = next(a["id"] for a in client.get("/api/alerts", headers=admin, params={"include_cancelled": True, "camera_id": cam["id"]}).json()["items"])
+    assert client.post(f"/api/alerts/{aid}/verdict", headers=admin, json={"verdict": "true_fall"}).status_code == 200
+
+    summ = client.get("/api/retrain/summary", headers=admin).json()
+    n = summ["auto"]["new_feedback"]
+    assert summ["auto"]["enabled"] is False and n >= 1 and summ["since_last_job"]["true_fall"] >= 1   # cảnh báo đúng cũng được đếm
+    assert client.put("/api/retrain/config", headers=admin, json={"min_feedback": 0}).status_code == 422
+    # chưa đủ ngưỡng → không làm gì
+    cfg = client.put("/api/retrain/config", headers=admin, json={"min_feedback": n + 1}).json()
+    assert cfg == {"auto_enabled": False, "min_feedback": n + 1}
+    assert retrain.auto_check() is None
     with SessionLocal() as db:
-        job = db.get(RetrainJob, job_id)
-        assert job.report["policy"] == "hard" and "Tự động" in job.report["trigger"] and job.created_by_id is None
+        assert ops.open_event(db, "retrain_ready") is None
+    # tắt tự động, hạ ngưỡng → sự cố "đủ phản hồi", không tự chạy
+    client.put("/api/retrain/config", headers=admin, json={"min_feedback": n})
+    with SessionLocal() as db:
+        ready = ops.open_event(db, "retrain_ready")
+        assert ready is not None and ready.data == {"new_feedback": n, "threshold": n}
+        assert db.query(RetrainJob).count() == 0
+    # bật tự động → job bắt đầu ngay (không chờ vòng nền, không có thời gian nghỉ)
+    client.put("/api/retrain/config", headers=admin, json={"auto_enabled": True})
+    with SessionLocal() as db:
+        job = db.query(RetrainJob).order_by(RetrainJob.id.desc()).first()
+        assert job is not None and job.report["policy"] == "all" and "fast" not in job.report
+        assert "Tự động" in job.report["trigger"] and job.created_by_id is None
         assert db.query(AuditLog).filter(AuditLog.action == "retrain.auto").count() == 1
-        db.delete(job)                                      # dọn để các test khác thấy danh sách job rỗng
+        assert ops.open_event(db, "retrain_ready") is None                  # có job → đóng sự cố
+        started = db.query(OpsEvent).filter(OpsEvent.kind == "retrain_auto").order_by(OpsEvent.id.desc()).first()
+        assert started is not None and started.data["job_id"] == job.id
+        assert retrain.auto_check() is None                                  # đang có job chạy
+        # kết quả test ngoài của mô hình gốc được dùng lại cho job sau
+        prod = db.query(ModelVersion).filter(ModelVersion.stage == "production").first()
+        old = {"falls_detected": 195, "falls_total": 207, "adl_alarms": 20, "adl_total": 248}
+        job.base_version_id, job.status = prod.id, "rejected"
+        job.report = {**job.report, "kaggle": {"holdout_confirm_1_5": {"old": old, "new": {**old, "adl_alarms": 25}}}}
         db.commit()
+        assert retrain.cached_old_holdout(db, prod) is None                  # chấm trên tập khác (không có nhãn tập) → không dùng lại
+        job.report = {**job.report, "kaggle": {**job.report["kaggle"], "holdout_set": retrain.HOLDOUT_SET}}
+        db.commit()
+        assert retrain.cached_old_holdout(db, prod) == old
+        db.delete(job)                                                       # dọn để các test khác thấy danh sách job rỗng
+        db.commit()
+    client.put("/api/retrain/config", headers=admin, json={"auto_enabled": False, "min_feedback": 20})
 
 
 def test_json_nan_safe():

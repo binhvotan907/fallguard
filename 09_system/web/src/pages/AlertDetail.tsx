@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, authUrl } from '../api/client'
 import { useAction, useAlert } from '../api/hooks'
+import { useAuth } from '../auth/AuthContext'
 import type { AlertDetail } from '../api/types'
 import { PageHeader, StatusPill, VerdictTag } from '../components/common'
 import { motion } from 'motion/react'
@@ -46,10 +47,13 @@ function Stepper({ a }: { a: AlertDetail }) {
 }
 
 const sec = (a?: string | null, b?: string | null) => (a && b ? (new Date(b).getTime() - new Date(a).getTime()) / 1000 : null)
+// theo giây đã làm tròn xuống như giờ hiển thị (HH:mm:ss), để "+N giây" khớp với hai mốc giờ trên màn hình
+const secShown = (a?: string | null, b?: string | null) => (a && b ? Math.floor(new Date(b).getTime() / 1000) - Math.floor(new Date(a).getTime() / 1000) : null)
 
 export default function AlertDetailPage() {
   const id = Number(useParams().id)
   const nav = useNavigate()
+  const family = useAuth().can('viewer')   // thành viên gia đình: bỏ mã cảnh báo, xác suất, track, phiên bản mô hình
   const { data: a, isLoading, isError } = useAlert(id)
   const [note, setNote] = useState('')
   const [resolveOpen, setResolveOpen] = useState(false)
@@ -68,7 +72,7 @@ export default function AlertDetailPage() {
   const open = a.status === 'confirmed' || a.status === 'acknowledged' || a.status === 'suspected'
   return (
     <>
-      <PageHeader eyebrow={t('Chi tiết cảnh báo')} title={<Space><Button type="text" icon={<ArrowLeftOutlined />} onClick={() => nav(-1)} />{t('Cảnh báo #{id}', { id: a.id })}<StatusPill status={a.status} /></Space>}
+      <PageHeader eyebrow={t('Chi tiết cảnh báo')} title={<Space><Button type="text" icon={<ArrowLeftOutlined />} onClick={() => nav(-1)} />{family ? t('Té ngã lúc {time}', { time: fmtTime(a.onset_at) }) : t('Cảnh báo #{id}', { id: a.id })}<StatusPill status={a.status} /></Space>}
         subtitle={`${a.camera.name}${a.camera.location ? ' - ' + a.camera.location : ''}`}
         extra={<>
           {a.status === 'confirmed' && <Button type="primary" icon={<CheckOutlined />} loading={ack.isPending} onClick={() => ack.mutate(undefined)}>{t('Nhận xử lý')}</Button>}
@@ -87,7 +91,7 @@ export default function AlertDetailPage() {
         <Col xs={24} xl={15}>
           <Card styles={{ body: { paddingTop: 8 } }}>
             <Tabs items={[
-              { key: 'clip', label: t('Phát lại khung xương'), children: a.has_clip ? <SkeletonPlayer alertId={a.id} /> : <Empty description={a.status === 'cancelled' ? t('Cảnh báo đã hủy - không lưu dữ liệu') : t('Đang chờ worker gửi dữ liệu keypoint...')} /> },
+              { key: 'clip', label: t('Phát lại khung xương'), children: a.has_clip ? <SkeletonPlayer alertId={a.id} caption={!family} /> : <Empty description={a.status === 'cancelled' ? t('Cảnh báo đã hủy - không lưu dữ liệu') : t('Đang chờ worker gửi dữ liệu keypoint...')} /> },
               { key: 'snap', label: t('Ảnh lúc xác nhận'), children: a.has_snapshot ? <Image src={authUrl(`/api/alerts/${a.id}/snapshot`)} style={{ borderRadius: 8 }} /> : <Empty description={t('Không có ảnh')} /> },
             ]} />
           </Card>
@@ -96,7 +100,7 @@ export default function AlertDetailPage() {
           <Space direction="vertical" size={16} style={{ width: '100%' }}>
             <Card title={t('Đánh giá cảnh báo')} size="small" extra={<VerdictTag verdict={a.verdict} />}>
               <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
-                {t('Phản hồi của bạn giúp đo độ chính xác khi chạy thật và làm dữ liệu tái huấn luyện mô hình.')}
+                {family ? t('Đánh giá của bạn giúp hệ thống báo chính xác hơn.') : t('Phản hồi của bạn giúp đo độ chính xác khi chạy thật và làm dữ liệu tái huấn luyện mô hình.')}
               </Typography.Paragraph>
               <Space wrap>
                 <Button danger={a.verdict !== 'true_fall'} type={a.verdict === 'true_fall' ? 'primary' : 'default'} icon={<FireOutlined />}
@@ -109,12 +113,14 @@ export default function AlertDetailPage() {
             <Card title={t('Thông tin')} size="small">
               <Descriptions column={1} size="small" items={[
                 { key: 'onset', label: t('Bắt đầu ngã'), children: fmtTime(a.onset_at) },
-                { key: 'conf', label: t('Xác nhận'), children: a.confirmed_at ? `${fmtTime(a.confirmed_at)} (+${duration(sec(a.onset_at, a.confirmed_at))})` : '-' },
-                { key: 'ack', label: t('Nhận xử lý|bước'), children: a.acknowledged_at ? `${a.acknowledged_by?.full_name ?? ''} - ${t('sau {d}', { d: duration(sec(a.confirmed_at, a.acknowledged_at)) })}` : '-' },
+                { key: 'conf', label: t('Xác nhận'), children: a.confirmed_at ? `${fmtTime(a.confirmed_at)} (+${duration(secShown(a.onset_at, a.confirmed_at))})` : '-' },
+                { key: 'ack', label: t('Nhận xử lý|bước'), children: a.acknowledged_at ? `${a.acknowledged_by?.full_name ?? ''} - ${(sec(a.confirmed_at, a.acknowledged_at) ?? 0) < 0 ? t('ngay khi nghi ngã') : t('sau {d}', { d: duration(sec(a.confirmed_at, a.acknowledged_at)) })}` : '-' },
                 { key: 'res', label: t('Hoàn tất'), children: a.resolved_at ? `${a.resolution ? RESOLUTION[a.resolution] : ''} - ${fmtTime(a.resolved_at)}` : '-' },
-                { key: 'p', label: t('Xác suất cao nhất'), children: a.probability != null ? `${(a.probability * 100).toFixed(1)}%` : '-' },
-                { key: 'track', label: t('Người (track)'), children: a.track_id != null ? `#${a.track_id}` : '-' },
-                { key: 'mv', label: t('Mô hình'), children: <span className="mono">{a.model_version ?? '-'}</span> },
+                ...(family ? [] : [
+                  { key: 'p', label: t('Xác suất cao nhất'), children: a.probability != null ? `${(a.probability * 100).toFixed(1)}%` : '-' },
+                  { key: 'track', label: t('Người (track)'), children: a.track_id != null ? `#${a.track_id}` : '-' },
+                  { key: 'mv', label: t('Mô hình'), children: <span className="mono">{a.model_version ?? '-'}</span> },
+                ]),
               ]} />
             </Card>
             <Card title={t('Diễn biến')} size="small">
