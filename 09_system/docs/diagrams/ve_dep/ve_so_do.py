@@ -149,13 +149,13 @@ def kien_truc():
     D.panel(15, 200, 270, 490, "Trong nhà", GREEN, "#F0F8F0")
     D.node("cam", 35, 250, 230, 110, "Camera", "IP (RTSP), điện thoại (HTTP), webcam", [("camera", GREEN)], color=GREEN)
     D.node("wk", 35, 420, 230, 250, "Worker",
-           "YOLO11-pose (OpenVINO, CPU)<br>fallcore: 43 đặc trưng, XGBoost, hậu xử lý<br><b>ảnh không rời khỏi nhà</b>",
+           "YOLO11m-pose (OpenVINO, CPU)<br>fallcore: 43 đặc trưng, XGBoost, hậu xử lý<br><b>ảnh không rời khỏi nhà</b>",
            ["python", "intel"], color=GREEN)
 
     D.panel(325, 200, 600, 490, "Máy chủ - Docker Compose", BLUE, "#EEF4FB", icons=["docker"])
     D.node("tun", 345, 245, 560, 72, "Cloudflare Tunnel", "HTTPS ra Internet, chỉ mở cổng của API", ["cloudflare"], color="#E65100")
     D.node("api", 345, 340, 250, 330, "API FastAPI",
-           "REST (83 endpoint)<br>WebSocket<br>phục vụ giao diện web<br>tác vụ nền: drift, sự cố, tái huấn luyện, đồng bộ MLflow",
+           "REST (85 endpoint)<br>WebSocket<br>phục vụ giao diện web<br>tác vụ nền: drift, sự cố, tái huấn luyện, đồng bộ MLflow",
            ["fastapi"], color=BLUE, bold_border=True)
     D.node("db", 655, 340, 250, 72, "PostgreSQL", "15 bảng", ["postgresql"], color=BLUE)
     D.node("ml", 655, 425, 250, 72, "MLflow", "thí nghiệm, registry", ["mlflow"], color=BLUE)
@@ -166,7 +166,7 @@ def kien_truc():
     D.node("gh", 985, 250, 280, 130, "GitHub Actions", "CI: 5 job kiểm thử, build<br>CD: runner trên máy chủ", ["github", "githubactions"],
            color="#263238")
     D.node("kg", 985, 430, 280, 240, "Kaggle",
-           "dataset phản hồi (có phiên bản)<br>kernel kltn-10-retrain, GPU T4<br>trả về mô hình ứng viên và báo cáo",
+           "dataset phản hồi (có phiên bản)<br>kernel kltn-10-retrain (CPU)<br>trả về mô hình ứng viên và báo cáo",
            ["kaggle"], color=PURPLE)
 
     # luồng phát hiện và cảnh báo
@@ -245,7 +245,7 @@ def pipeline():
     D = Diagram(1200, 640)
     D.panel(15, 12, 370, 450, "Trích xuất khung xương", GREEN, "#F0F8F0")
     D.node("f", 35, 62, 330, 105, "Khung hình camera", "RTSP, HTTP, webcam<br>khoảng 8 đến 30 khung/giây", [("camera", GREEN)], color=GREEN)
-    D.node("y", 35, 202, 330, 105, "YOLO11-pose", "17 khớp COCO cho mỗi người<br>OpenVINO, ảnh 640", [("skeleton", GREEN)], color=GREEN)
+    D.node("y", 35, 202, 330, 105, "YOLO11m-pose", "17 khớp COCO cho mỗi người<br>OpenVINO, ảnh 640", [("skeleton", GREEN)], color=GREEN)
     D.node("t", 35, 342, 330, 100, "Theo dõi nhiều người", "IoU ≥ 0,2; mỗi người một<br>bộ phát hiện riêng", [("track", GREEN)], color=GREEN)
 
     D.panel(415, 12, 370, 450, "Đặc trưng và mô hình", BLUE, "#EEF4FB")

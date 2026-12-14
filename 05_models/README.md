@@ -8,12 +8,12 @@ Mỗi gói gồm: `model.*` (XGBoost/RF: `model.joblib`; GRU/LSTM: Keras), `scal
 
 | Gói | Mô hình | Ngưỡng | Ghi chú |
 |---|---|---|---|
-| `XGB` | XGBoost 43 đặc trưng, vận tốc qua 3 tick (`M37_lag3_s7`) | 0,65 | Từ 03/11/2026. Train MCFD + Le2i + augmentation (FPS thấp, hình học). K-of-N 6/10, chặn mép. Test ngoài (code demo nhiều người): 339/357 cú ngã - 52/424 video sinh hoạt bị báo. Notebook 04 (`FINAL_EXTRA = "XL3s7"`), kết quả `04_results/13_vel_smoothing` |
+| `XGB` | XGBoost 43 đặc trưng, vận tốc qua 3 tick (`M37_lag3_s7`) | 0,65 | Từ 03/11/2026. Train MCFD + Le2i + augmentation (FPS thấp, hình học). K-of-N 6/10, chặn mép. Test ngoài (code demo nhiều người): 339/357 cú ngã - 52/424 video sinh hoạt bị báo; thêm xác nhận tư thế 1,5 s theo quy tắc K (cấu hình đang chạy trong hệ thống): 338/357 - 27/424. Notebook 04 (`FINAL_EXTRA = "XL3s7"`), kết quả `04_results/13_vel_smoothing` |
 
 `model.joblib` đã chuyển sang định dạng của xgboost 2.1.4 (qua `model_native.json`) để chạy được trên máy cục bộ;
 `model_kaggle_original.joblib` là bản gốc từ Kaggle. Xác suất dự đoán của hai bản trùng nhau.
 
-## `candidates/` - ứng viên / để so sánh
+## `candidates/` - ứng viên / để so sánh (không đưa lên GitHub)
 
 | Gói | Mô hình | Ngưỡng | Ghi chú |
 |---|---|---|---|
@@ -33,6 +33,6 @@ Mỗi gói gồm: `model.*` (XGBoost/RF: `model.joblib`; GRU/LSTM: Keras), `scal
 | `S2_fold0_demo` | GRU, fold 0 | 0,87 | demo tạm thời |
 | `U1_gru_upfall4` | GRU, T3 + UP-Fall 4 người | 0,93 | không dùng |
 
-## `pose/`
+## `pose/` (không đưa lên GitHub, tải riêng)
 
 YOLO11m-pose (chính xác, mặc định) và YOLO11n-pose (nhanh) đã chuyển sang OpenVINO để chạy trên CPU Intel.

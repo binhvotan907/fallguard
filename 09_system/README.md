@@ -46,19 +46,18 @@ Build web một lần (`npm run build`) thì API phục vụ luôn giao diện �
 
 ### Người nhà / người chăm sóc (web + app mobile)
 
-Luồng cho người dùng cuối (vai trò viewer): người lắp đặt (admin) thêm camera → trang Camera bấm **Mời người nhà** → được **mã
+Luồng cho người dùng cuối (vai trò viewer): quản trị viên (bên vận hành hệ thống) thêm camera rồi tạo tài khoản thành viên và gán camera ở trang Thành viên; hoặc ở trang Camera bấm **Mời người nhà** → được **mã
 mời** (kèm QR, link `/register?code=...`, hạn 7 ngày, số lượt tùy chọn). Người nhà mở web hoặc app → **Tạo tài khoản bằng mã
 mời** → tự có tài khoản và thấy đúng camera trong mã. Người nhà cũng mời thêm người thân được (chỉ cho camera mình theo dõi) và
 nhập mã để thêm camera vào tài khoản sẵn có.
 
 - **Trang chủ gia đình** (web `/`, app tab Trang chủ): mỗi camera một thẻ - hình trực tiếp, trạng thái lúc này (bình thường /
   không có ai / đang kiểm tra cử động / TÉ NGÃ / mất kết nối), lần ngã gần nhất, số lần trong 7 ngày, ai đang cùng theo dõi.
-- **Hồ sơ người được chăm sóc** cho từng camera (tên, năm sinh, điện thoại, địa chỉ, ghi chú sức khỏe, người liên hệ, số cấp cứu).
-- **Báo động tức thời**: chuông + màn hình đỏ trên web và app (thông báo đẩy khi app tắt), hiện hồ sơ, nút **Tôi đang đến**
-  (mọi người nhà khác thấy đã có người đến), **Gọi** người được chăm sóc / người liên hệ / **115**.
+- **Báo động tức thời**: chuông + màn hình đỏ trên web và app (thông báo đẩy khi app tắt, app rung liên tục), nút **Tôi đang đến**
+  (mọi người nhà khác thấy đã có người đến).
 - **Báo lại**: cú ngã đã xác nhận mà sau `FG_ESCALATE_AFTER_SECONDS` (120 s) chưa ai bấm "Tôi đang đến" → báo lại một lần cho mọi người.
 
-API: `/api/family/home`, `/api/cameras/{id}/profile`, `/api/invites` (tạo / danh sách / thu hồi), `/api/invites/check/{code}`,
+API: `/api/family/home`, `/api/invites` (tạo / danh sách / thu hồi), `/api/invites/check/{code}`,
 `/api/auth/register`, `/api/invites/redeem` (`backend/app/api/family.py`).
 
 ### Kiểm thử video (MLOps → Kiểm thử video, web và app mobile)
@@ -136,7 +135,7 @@ không đóng vào image, đổi bằng `FG_KAGGLE_DIR`), mô hình ứng viên 
 ## Kiểm thử
 
 ```
-cd backend && python -m pytest -q        # 18 kiểm thử: luồng camera → cảnh báo → xử lý → phản hồi → thống kê, phân quyền, registry, drift, báo bỏ sót, xuất phản hồi, cổng chất lượng, kiểm thử video, số liệu MLOps, tự kích hoạt tái huấn luyện, NaN trong JSON, người nhà (mã mời, đăng ký, phạm vi camera, hồ sơ, báo lại)
+cd backend && python -m pytest -q        # 27 kiểm thử: luồng camera → cảnh báo → xử lý → phản hồi → thống kê, phân quyền, registry, drift, báo bỏ sót, xuất phản hồi, cổng chất lượng, kiểm thử video, số liệu MLOps, tự kích hoạt tái huấn luyện, NaN trong JSON, người nhà (mã mời, đăng ký, phạm vi camera, hồ sơ, báo lại)
 python mlops/mlflow/check_pyfunc.py      # gói mô hình đang triển khai: MLflow pyfunc trùng tuyệt đối với fallcore
 ```
 
