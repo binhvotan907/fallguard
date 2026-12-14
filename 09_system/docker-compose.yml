@@ -50,7 +50,7 @@ services:
       FG_FIRST_ADMIN_PASSWORD: ${FG_FIRST_ADMIN_PASSWORD:-admin123}
       FG_MEDIA_DIR: /data/media
       FG_MODELS_DIR: /models
-      FG_CORS_ORIGINS: '["http://localhost:8000"]'
+      FG_CORS_ORIGINS: '["http://localhost:8000", "http://localhost:8081"]'   # 8081: bản xem trước app di động trên trình duyệt (npm run web)
       FG_MLFLOW_TRACKING_URI: http://mlflow:5000
       FG_MLFLOW_UI_URL: ${FG_MLFLOW_UI_URL:-http://localhost:5000}
       FG_RETRAIN_WORKDIR: /data/retrain

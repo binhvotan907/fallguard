@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { createElement, useState } from 'react'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
-import { ActivityIndicator, ScrollView, View } from 'react-native'
+import { ActivityIndicator, Platform, ScrollView, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { CameraStatusText } from '../../components/rows'
 import { Button, Card, Input, SectionTitle, Segmented, Sheet, T, useToast } from '../../components/ui'
@@ -51,8 +51,12 @@ export default function CameraScreen() {
       <Stack.Screen options={{ title: c.name }} />
       <View style={{ borderRadius: 16, overflow: 'hidden', aspectRatio: 1.5, backgroundColor: '#0b0d12', borderWidth: c.open_alerts ? 2 : 0, borderColor: t.danger }}>
         {online ? (
-          <WebView source={{ html: liveHtml(authUrl(`/api/cameras/${c.id}/live`), tr('Đang nhận hình...'), tr('Không nhận được hình - camera chưa kết nối')), baseUrl: '' }} style={{ backgroundColor: '#0b0d12' }}
-            scrollEnabled={false} originWhitelist={['*']} mixedContentMode="always" allowsInlineMediaPlayback />
+          Platform.OS === 'web'
+            // bản xem trước trên trình duyệt: react-native-webview không chạy trên web → dùng iframe của trình duyệt
+            ? createElement('iframe', { srcDoc: liveHtml(authUrl(`/api/cameras/${c.id}/live`), tr('Đang nhận hình...'), tr('Không nhận được hình - camera chưa kết nối')),
+                style: { border: 0, width: '100%', height: '100%', backgroundColor: '#0b0d12' }, title: 'live' })
+            : <WebView source={{ html: liveHtml(authUrl(`/api/cameras/${c.id}/live`), tr('Đang nhận hình...'), tr('Không nhận được hình - camera chưa kết nối')), baseUrl: '' }} style={{ backgroundColor: '#0b0d12' }}
+                scrollEnabled={false} originWhitelist={['*']} mixedContentMode="always" allowsInlineMediaPlayback />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Ionicons name={c.enabled ? 'cloud-offline-outline' : 'power'} size={28} color="#6b7280" />
