@@ -18,6 +18,9 @@ export class ApiError extends Error {
 export function normalizeServer(input: string): string {
   let s = input.trim().replace(/\/+$/, '')
   if (!/^https?:\/\//i.test(s)) s = `http://${s}`
+  // chỉ giữ scheme + tên miền (+ cổng): người dùng hay dán cả địa chỉ trang web (vd .../login) → POST sẽ trúng trang web, lỗi 405
+  const origin = s.match(/^https?:\/\/[^/?#\s]+/i)
+  if (origin) s = origin[0]
   if (!/:\d+$/.test(s.replace(/^https?:\/\//i, '')) && s.startsWith('http://')) s = `${s}:8000`
   return s
 }
