@@ -158,11 +158,12 @@ Mã nguồn và mô hình đi hai luồng tách biệt: mã nguồn qua CI/CD, m
 
 ## Cấu trúc repo
 
-Repo chỉ chứa mã nguồn và gói mô hình nhỏ cần cho kiểm thử. Dữ liệu, video, notebook có output và báo cáo không đưa lên.
+Repo chứa mã nguồn, gói mô hình nhỏ cần cho kiểm thử và các notebook thực nghiệm. Dữ liệu, video và báo cáo không đưa lên.
 
 ```
 .
 ├── .github/workflows/fallguard-ci.yml   CI/CD: 5 job kiểm tra và job triển khai
+├── 03_notebooks/                        notebook thực nghiệm chạy trên Kaggle (giữ nguyên output)
 ├── 05_models/                           gói mô hình (deployed: đang chạy; archive: lịch sử registry)
 ├── 06_demo/
 │   └── fallcore.py                      lõi phát hiện dùng chung cho huấn luyện, worker và CI
@@ -177,7 +178,7 @@ Repo chỉ chứa mã nguồn và gói mô hình nhỏ cần cho kiểm thử. D
     └── docker-compose.yml
 ```
 
-Tài liệu chi tiết từng phần: [09_system/README.md](09_system/README.md) (hệ thống), [09_system/mlops/README.md](09_system/mlops/README.md) (MLflow và tái huấn luyện), [09_system/mobile/README.md](09_system/mobile/README.md) (ứng dụng di động), [05_models/README.md](05_models/README.md) (gói mô hình).
+Tài liệu chi tiết từng phần: [03_notebooks/README.md](03_notebooks/README.md) (notebook thực nghiệm), [09_system/README.md](09_system/README.md) (hệ thống), [09_system/mlops/README.md](09_system/mlops/README.md) (MLflow và tái huấn luyện), [09_system/mobile/README.md](09_system/mobile/README.md) (ứng dụng di động), [05_models/README.md](05_models/README.md) (gói mô hình).
 
 ## Cài đặt và chạy
 
@@ -249,7 +250,7 @@ Mỗi lần đẩy mã lên `main`, GitHub Actions chạy song song 5 job:
 | UP-Fall, camera 1 và 2 | Kiểm tra ngoài |
 | CAUCAFall | Phát qua camera của hệ thống để kiểm thử vận hành và mô phỏng phản hồi |
 
-Các bộ dữ liệu thuộc quyền của tác giả gốc và không được đưa vào repo. Toàn bộ thực nghiệm chạy trên Kaggle, gộp thành 11 notebook theo thứ tự pipeline: dữ liệu và nhãn, trích khung xương, đặc trưng, huấn luyện mô hình, kiểm tra thời gian thực, đánh giá ngoài, giảm báo nhầm, so sánh với hướng tiếp cận khác, tham chiếu trôi dữ liệu, tái huấn luyện, và biểu đồ kết quả. Kernel tái huấn luyện được backend tự dựng từ [`09_system/mlops/retrain`](09_system/mlops/retrain).
+Các bộ dữ liệu thuộc quyền của tác giả gốc và không được đưa vào repo. Toàn bộ thực nghiệm chạy trên Kaggle, gộp thành 11 notebook theo thứ tự pipeline: dữ liệu và nhãn, trích khung xương, đặc trưng, huấn luyện mô hình, kiểm tra thời gian thực, đánh giá ngoài, giảm báo nhầm, so sánh với hướng tiếp cận khác, tham chiếu trôi dữ liệu, tái huấn luyện, và biểu đồ kết quả. Các notebook phần mô hình (01 đến 08, kèm biến thể 04b) nằm trong [`03_notebooks/`](03_notebooks), giữ nguyên output của lần chạy trên Kaggle. Kernel tái huấn luyện được backend tự dựng từ [`09_system/mlops/retrain`](09_system/mlops/retrain).
 
 ## Công trình công bố
 
