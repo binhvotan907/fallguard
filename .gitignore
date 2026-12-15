@@ -5,6 +5,9 @@
 !/README.md
 !/.github/
 
+# notebook đồ án (giữ nguyên output)
+!/03_notebooks/
+
 # hệ thống (chi tiết bỏ qua trong 09_system/.gitignore: .env, node_modules, data, venv MLflow...)
 !/09_system/
 
